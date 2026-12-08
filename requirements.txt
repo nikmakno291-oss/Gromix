@@ -1,0 +1,2 @@
+# Gromix core uses only the Python standard library.
+# Optional local model runtime: install Ollama separately from https://ollama.com/
