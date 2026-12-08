@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Gromix local data and AI assets
+data/
+models/
+runtime/
+backups/
