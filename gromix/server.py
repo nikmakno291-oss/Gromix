@@ -24,7 +24,7 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError,UnicodeDecodeError,json.JSONDecodeError): return {}
     def do_GET(self):
         path=urlparse(self.path).path
-        if path=="/api/settings": self._json(load_settings()); return
+        if path=="/api/settings":\n            public=load_settings(); public["api_key"]=""; public["api_key_configured"]=bool(load_settings().get("api_key")); self._json(public); return
         if path=="/api/history":
             s=load_settings(); self._json({"items":read_memory()[-30:] if s.get("memory_enabled",True) else []}); return
         files={"/":"index.html","/index.html":"index.html","/app.js":"app.js","/styles.css":"styles.css"}
@@ -60,7 +60,7 @@ class Handler(BaseHTTPRequestHandler):
                     if not isinstance(value,str): continue
                     value=value.strip()[:12000]
                 current[key]=value
-            save_settings(current); self._json(current); return
+            save_settings(current); public=current.copy(); public["api_key"]=""; public["api_key_configured"]=bool(current.get("api_key")); self._json(public); return
         if path=="/api/clear-memory": clear_memory(); self._json({"ok":True}); return
         self._json({"error":"Неизвестный маршрут."},404)
     def log_message(self,format,*args): print(f"[Gromix] {args[0] if args else format}")
