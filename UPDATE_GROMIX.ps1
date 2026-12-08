@@ -25,7 +25,7 @@ try {
   $BackupItems = Get-ChildItem -Path $Root -Force | Where-Object { $_.Name -notin @("backups",".venv","venv","data","models","runtime") }
   if ($BackupItems.Count -gt 0) { Compress-Archive -Path $BackupItems.FullName -DestinationPath $Backup -Force }
   Write-Host "Installing application files. Your data, models and local runtime folders will be preserved."
-  Get-ChildItem -Path $Source.FullName -Force | Where-Object { $_.Name -notin @("data",".git",".venv","venv","backups") } | ForEach-Object {
+  Get-ChildItem -Path $Source.FullName -Force | Where-Object { $_.Name -notin @("data",".git",".venv","venv","backups","models","runtime") } | ForEach-Object {
     Copy-Item -Path $_.FullName -Destination $Root -Recurse -Force
   }
   $DataDir = Join-Path $Root "data"
