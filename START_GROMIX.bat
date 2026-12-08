@@ -1,6 +1,11 @@
 @echo off
-chcp 65001 >nul
+setlocal
 cd /d "%~dp0"
-echo Запуск Gromix...
+chcp 65001 >nul
+echo Starting Gromix...
 python -m gromix.server
+if errorlevel 1 (
+  echo.
+  echo Gromix could not start. Check that Python is installed and available as python.
+)
 pause
