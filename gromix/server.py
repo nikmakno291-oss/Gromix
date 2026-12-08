@@ -9,7 +9,7 @@ from .settings import load_settings,save_settings
 ROOT=Path(__file__).resolve().parent.parent
 WEB=ROOT/"web"
 RANGES={"creativity":(0,100),"detail":(0,100),"independence":(0,100),"humor_level":(0,100)}
-ALLOWED={"mode","tone","language","creativity","detail","independence","humor_level","humor","answer_length","memory_enabled","ollama_enabled","ollama_url","ollama_model"}
+ALLOWED={"mode","tone","language","creativity","detail","independence","humor_level","humor","answer_length","memory_enabled","api_base_url","api_key","api_model","network_endpoints"}
 LANGUAGES={"auto","ru","en","de","fr","es","it","pt","tr","uk","pl","zh","ja","ko","ar","hi"}
 class Handler(BaseHTTPRequestHandler):
     def _json(self,data,status=200):
@@ -50,15 +50,15 @@ class Handler(BaseHTTPRequestHandler):
                 if key in RANGES:
                     try: value=max(0,min(100,int(value)))
                     except (TypeError,ValueError): continue
-                elif key in {"humor","memory_enabled","ollama_enabled"}:
+                elif key in {"humor","memory_enabled"}:
                     if not isinstance(value,bool): continue
                 elif key=="language" and value not in LANGUAGES: continue
                 elif key=="mode" and value not in {"chat","work","universal"}: continue
                 elif key=="tone" and value not in {"friendly","neutral","serious","playful","professional","calm"}: continue
                 elif key=="answer_length" and value not in {"short","normal","detailed"}: continue
-                elif key in {"ollama_url","ollama_model"}:
+                elif key in {"api_base_url","api_key","api_model","network_endpoints"}:
                     if not isinstance(value,str): continue
-                    value=value.strip()[:300]
+                    value=value.strip()[:12000]
                 current[key]=value
             save_settings(current); self._json(current); return
         if path=="/api/clear-memory": clear_memory(); self._json({"ok":True}); return
