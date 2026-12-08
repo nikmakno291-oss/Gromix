@@ -31,7 +31,7 @@ _MODEL_LOCK = threading.Lock()
 
 
 def _resolve_model_path(settings: dict) -> Path:
-    raw = str(settings.get("model_path", "models/gromix-model.gguf")).strip()
+    raw = str(settings.get("model_path", "models/gromix-own-model.gguf")).strip()
     path = Path(raw).expanduser()
     return path if path.is_absolute() else (ROOT / path).resolve()
 
@@ -81,14 +81,13 @@ def _ensure_local_model(settings: dict) -> tuple[bool, str]:
     model = _resolve_model_path(settings)
     if not model.is_file():
         return False, (
-            "Локальная модель не найдена. Запусти INSTALL_LOCAL_AI.bat, "
-            "чтобы установить движок и загрузить модель Gromix."
+            "Собственная модель Gromix не найдена. Установи локальный движок через INSTALL_LOCAL_AI.bat, "
+            "затем помести собственные совместимые веса GGUF в models/gromix-own-model.gguf. "
         )
     runtime = _find_runtime()
     if runtime is None:
         return False, (
-            "Локальный движок не установлен. Запусти INSTALL_LOCAL_AI.bat "
-            "при подключённом интернете."
+            "Локальный движок GGUF не установлен. Запусти INSTALL_LOCAL_AI.bat при подключённом интернете. "
         )
     model_key = str(model)
     with _MODEL_LOCK:
