@@ -18,7 +18,7 @@ function Format-Size([long]$Bytes) {
 
 function Download-WithProgress([string]$Url, [string]$Destination) {
     Write-Host ""
-    Write-Host "Скачивание обновления Gromix..."
+    Write-Host "Downloading Gromix update..."
     $request = [System.Net.HttpWebRequest]::Create($Url)
     $request.UserAgent = "Gromix-Updater"
     $request.AllowAutoRedirect = $true
@@ -47,15 +47,15 @@ function Download-WithProgress([string]$Url, [string]$Destination) {
                     $lastPercent = $percent
                 }
             } else {
-                Write-Host (([string][char]13) + ("Скачано: {0}" -f (Format-Size $received))) -NoNewline
+                Write-Host (([string][char]13) + ("Downloaded: {0}" -f (Format-Size $received))) -NoNewline
             }
         }
         $outputStream.Flush()
         if ($total -gt 0 -and $received -ne $total) {
-            throw "Скачивание прервано: получено $received из $total байт."
+            throw "Download interrupted: received $received of $total bytes."
         }
         $bar = "#" * $width
-        Write-Host (([string][char]13) + ("[{0}] 100%  {1} — скачано полностью." -f $bar, (Format-Size $received)))
+        Write-Host (([string][char]13) + ("[{0}] 100%  {1} - download complete." -f $bar, (Format-Size $received)))
     }
     finally {
         if ($outputStream) { $outputStream.Dispose() }
@@ -66,40 +66,40 @@ function Download-WithProgress([string]$Url, [string]$Destination) {
 
 try {
     New-Item -ItemType Directory -Force -Path $Temp, $BackupRoot | Out-Null
-    Write-Host "Проверка новой версии Gromix на GitHub..."
+    Write-Host "Checking GitHub for a new Gromix version..."
     $Api = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/commits/main" -Headers @{"User-Agent"="Gromix-Updater"}
     $Latest = $Api.sha
     $VersionFile = Join-Path $Root "data\installed_commit.txt"
     $Current = if (Test-Path $VersionFile) { (Get-Content $VersionFile -Raw).Trim() } else { "unknown" }
 
     if ($Current -eq $Latest) {
-        Write-Host "Gromix уже обновлён. Новых файлов нет."
+        Write-Host "Gromix is already up to date. No files to download."
         exit 0
     }
 
-    Write-Host "Найдена новая версия: $($Latest.Substring(0,7))"
+    Write-Host "New version found: $($Latest.Substring(0,7))"
     $Url = "https://codeload.github.com/$Repo/zip/refs/heads/main"
     Download-WithProgress -Url $Url -Destination $Zip
 
     Write-Host ""
-    Write-Host "Распаковка обновления..."
+    Write-Host "Extracting update..."
     Expand-Archive -Path $Zip -DestinationPath $Extract -Force
     $Source = Get-ChildItem -Path $Extract -Directory | Select-Object -First 1
     if (-not $Source -or -not (Test-Path (Join-Path $Source.FullName "gromix\server.py"))) {
-        throw "В архиве не найдена корректная структура проекта Gromix."
+        throw "The downloaded archive does not contain a valid Gromix project."
     }
 
-    Write-Host "Создание резервной копии..."
+    Write-Host "Creating backup..."
     $BackupItems = @(Get-ChildItem -Path $Root -Force | Where-Object {
         $_.Name -notin @("backups", ".venv", "venv", "data", "models", "runtime")
     })
     if ($BackupItems.Count -gt 0) {
         Compress-Archive -Path $BackupItems.FullName -DestinationPath $Backup -Force
-        Write-Host "Резервная копия: $Backup"
+        Write-Host "Backup created: $Backup"
     }
 
-    Write-Host "Установка файлов приложения..."
-    Write-Host "Папки data, models и runtime останутся без изменений."
+    Write-Host "Installing application files..."
+    Write-Host "The data, models and runtime folders will be preserved."
     Get-ChildItem -Path $Source.FullName -Force | Where-Object {
         $_.Name -notin @("data", ".git", ".venv", "venv", "backups", "models", "runtime")
     } | ForEach-Object {
@@ -111,13 +111,13 @@ try {
     Set-Content -Path $VersionFile -Value $Latest -Encoding ASCII
 
     Write-Host ""
-    Write-Host "Gromix успешно обновлён до $($Latest.Substring(0,7))!" -ForegroundColor Green
-    Write-Host "Запусти приложение через GROMIX_APP.pyw."
+    Write-Host "Gromix successfully updated to $($Latest.Substring(0,7))!" -ForegroundColor Green
+    Write-Host "Start the application with GROMIX_APP.pyw."
 }
 catch {
     Write-Host ""
-    Write-Host "ОШИБКА ОБНОВЛЕНИЯ: $($_.Exception.Message)" -ForegroundColor Red
-    Write-Host "Локальные папки data, models и runtime не удалялись."
+    Write-Host "UPDATE ERROR: $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host "The local data, models and runtime folders were not deleted."
     exit 1
 }
 finally {
