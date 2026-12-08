@@ -24,7 +24,8 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError,UnicodeDecodeError,json.JSONDecodeError): return {}
     def do_GET(self):
         path=urlparse(self.path).path
-        if path=="/api/settings":\n            public=load_settings(); public["api_key"]=""; public["api_key_configured"]=bool(load_settings().get("api_key")); self._json(public); return
+        if path=="/api/settings":
+            public=load_settings(); public["api_key"]=""; public["api_key_configured"]=bool(load_settings().get("api_key")); self._json(public); return
         if path=="/api/history":
             s=load_settings(); self._json({"items":read_memory()[-30:] if s.get("memory_enabled",True) else []}); return
         files={"/":"index.html","/index.html":"index.html","/app.js":"app.js","/styles.css":"styles.css"}
