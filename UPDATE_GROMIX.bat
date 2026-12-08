@@ -1,19 +1,24 @@
 @echo off
 setlocal
-title Gromix - update
+title Gromix Update
 cd /d "%~dp0"
-chcp 65001 >nul
 echo ========================================
 echo              GROMIX UPDATE
 echo ========================================
 echo.
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0UPDATE_GROMIX.ps1"
+if not exist "UPDATE_GROMIX.ps1" (
+    echo ERROR: UPDATE_GROMIX.ps1 was not found.
+    echo Put both update files in the same folder.
+    pause
+    exit /b 1
+)
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%CD%\UPDATE_GROMIX.ps1"
 set "RESULT=%ERRORLEVEL%"
 echo.
 if not "%RESULT%"=="0" (
-  echo Обновление завершилось с ошибкой. Смотри сообщение выше.
+    echo Update failed. Read the error message above.
 ) else (
-  echo Проверка завершена.
+    echo Update completed successfully.
 )
 echo.
 pause
