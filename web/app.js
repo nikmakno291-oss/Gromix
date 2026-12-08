@@ -1,102 +1,19 @@
-const $ = (id) => document.getElementById(id);
-const chat = $('chat');
-const form = $('chatForm');
-const input = $('message');
-const panel = $('settingsPanel');
-
-function addMessage(role, text) {
-  const node = document.createElement('div');
-  node.className = 'message ' + role;
-  const label = document.createElement('div');
-  label.className = 'message-label';
-  label.textContent = role === 'user' ? 'ВЫ' : 'GROMIX';
-  const body = document.createElement('div');
-  body.textContent = text;
-  node.append(label, body);
-  chat.append(node);
-  chat.scrollTop = chat.scrollHeight;
-}
-
-async function api(path, options = {}) {
-  const response = await fetch(path, { headers: { 'Content-Type': 'application/json' }, ...options });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error || 'Ошибка запроса');
-  return data;
-}
-
-form.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const message = input.value.trim();
-  if (!message) return;
-  addMessage('user', message);
-  input.value = '';
-  $('send').disabled = true;
-  const waiting = document.createElement('div');
-  waiting.className = 'message bot';
-  waiting.textContent = 'Gromix думает…';
-  chat.append(waiting);
-  try {
-    const result = await api('/api/chat', { method: 'POST', body: JSON.stringify({ message }) });
-    waiting.remove();
-    addMessage('bot', result.answer);
-  } catch (error) {
-    waiting.remove();
-    addMessage('bot', 'Ошибка: ' + error.message);
-  } finally {
-    $('send').disabled = false;
-    input.focus();
-  }
-});
-
-$('settingsToggle').addEventListener('click', () => panel.classList.remove('hidden'));
-$('closeSettings').addEventListener('click', () => panel.classList.add('hidden'));
-$('clearChat').addEventListener('click', async () => {
-  if (!confirm('Очистить сохранённую память Gromix?')) return;
-  await api('/api/clear-memory', { method: 'POST', body: '{}' });
-  chat.innerHTML = '<div class="welcome"><div class="orb">✦</div><h2>Новый диалог</h2><p>Память очищена. Начнём заново!</p></div>';
-});
-
-document.querySelectorAll('[data-prompt]').forEach(button => {
-  button.addEventListener('click', () => { input.value = button.dataset.prompt; input.focus(); });
-});
-
-$('saveSettings').addEventListener('click', async () => {
-  const settings = {
-    mode: $('mode').value,
-    tone: $('tone').value,
-    answer_length: $('answer_length').value,
-    humor: $('humor').checked,
-    memory_enabled: $('memory_enabled').checked,
-    ollama_enabled: $('ollama_enabled').checked,
-    ollama_url: $('ollama_url').value.trim(),
-    ollama_model: $('ollama_model').value.trim()
-  };
-  try {
-    await api('/api/settings', { method: 'POST', body: JSON.stringify(settings) });
-    $('settingsStatus').textContent = 'Настройки сохранены ✓';
-  } catch (error) {
-    $('settingsStatus').textContent = error.message;
-  }
-});
-
-(async function init() {
-  try {
-    const settings = await api('/api/settings');
-    for (const key of ['mode', 'tone', 'answer_length', 'ollama_url', 'ollama_model']) $(key).value = settings[key];
-    for (const key of ['humor', 'memory_enabled', 'ollama_enabled']) $(key).checked = Boolean(settings[key]);
-    const history = await api('/api/history');
-    if (history.items.length) {
-      chat.innerHTML = '';
-      history.items.forEach(item => { addMessage('user', item.user); addMessage('bot', item.assistant); });
-    }
-  } catch (error) {
-    addMessage('bot', 'Не удалось загрузить настройки: ' + error.message);
-  }
-})();
-
-input.addEventListener('keydown', event => {
-  if (event.key === 'Enter' && !event.shiftKey) {
-    event.preventDefault();
-    form.requestSubmit();
-  }
-});
+const $=id=>document.getElementById(id),chat=$("chat"),form=$("chatForm"),input=$("message"),panel=$("settingsPanel");
+const dict={
+ru:{newChat:"Новый диалог",workspace:"ПРОСТРАНСТВО",chat:"Чат",settings:"Настройки ИИ",localStatus:"Локальный режим",privateDevice:"Работает на этом компьютере",eyebrow:"ВАШ ПЕРСОНАЛЬНЫЙ ПОМОЩНИК",dialogTitle:"Диалог с Gromix",welcomeTitle:"Привет! Я Gromix.",welcomeText:"Настрой мой характер и начни диалог.",suggestOne:"Что ты умеешь?",suggestTwo:"Помоги с проектом",inputPlaceholder:"Напиши сообщение Gromix...",inputHint:"Enter — отправить · Shift+Enter — новая строка",settingsTitle:"Настройки ИИ",interfaceLanguage:"Язык интерфейса",responseLanguage:"Язык ответов ИИ",autoLanguage:"Автоматически по сообщению",personality:"Характер и поведение",mode:"Режим работы",universal:"Универсальный",chatMode:"Общение",workMode:"Работа",tone:"Характер",friendly:"Дружелюбный",neutral:"Нейтральный",serious:"Серьёзный",playful:"Игривый",professional:"Профессиональный",calm:"Спокойный",fineTuning:"Точная настройка",creativity:"Креативность",creativityHint:"От строгой логики до необычных идей",detail:"Подробность",detailHint:"Краткие ответы или подробные объяснения",independence:"Самостоятельность",independenceHint:"Насколько активно предлагать следующие шаги",humorLevel:"Юмор",humorHint:"От строго делового до лёгкого юмора",answerLength:"Базовая длина ответа",short:"Короткая",normal:"Обычная",long:"Развёрнутая",useHumor:"Разрешить юмор",memory:"Память",localMemory:"Локальная память диалогов",model:"Языковая модель",enableOllama:"Использовать Ollama",ollamaAddress:"Адрес Ollama",modelName:"Название модели",save:"Сохранить настройки",saved:"Настройки сохранены.",clearConfirm:"Очистить сохранённую память Gromix?",cleared:"Новый диалог. Память очищена.",thinking:"Gromix формирует ответ...",you:"ВЫ",error:"Ошибка: "},
+en:{newChat:"New chat",workspace:"WORKSPACE",chat:"Chat",settings:"AI settings",localStatus:"Local mode",privateDevice:"Runs on this computer",eyebrow:"YOUR PERSONAL ASSISTANT",dialogTitle:"Chat with Gromix",welcomeTitle:"Hello! I'm Gromix.",welcomeText:"Tune my personality and start chatting.",suggestOne:"What can you do?",suggestTwo:"Help with a project",inputPlaceholder:"Message Gromix...",inputHint:"Enter to send · Shift+Enter for a new line",settingsTitle:"AI settings",interfaceLanguage:"Interface language",responseLanguage:"AI response language",autoLanguage:"Detect from message",personality:"Personality and behavior",mode:"Working mode",universal:"Universal",chatMode:"Conversation",workMode:"Work",tone:"Personality",friendly:"Friendly",neutral:"Neutral",serious:"Serious",playful:"Playful",professional:"Professional",calm:"Calm",fineTuning:"Fine tuning",creativity:"Creativity",creativityHint:"From strict logic to unusual ideas",detail:"Detail",detailHint:"Brief answers or detailed explanations",independence:"Initiative",independenceHint:"How actively to suggest next steps",humorLevel:"Humor",humorHint:"From strictly professional to light humor",answerLength:"Default answer length",short:"Short",normal:"Normal",long:"Detailed",useHumor:"Allow humor",memory:"Memory",localMemory:"Local chat memory",model:"Language model",enableOllama:"Use Ollama",ollamaAddress:"Ollama address",modelName:"Model name",save:"Save settings",saved:"Settings saved.",clearConfirm:"Clear Gromix saved memory?",cleared:"New chat. Memory cleared.",thinking:"Gromix is thinking...",you:"YOU",error:"Error: "},
+de:{newChat:"Neuer Chat",workspace:"ARBEITSBEREICH",chat:"Chat",settings:"KI-Einstellungen",localStatus:"Lokaler Modus",privateDevice:"Läuft auf diesem Computer",eyebrow:"DEIN PERSÖNLICHER ASSISTENT",dialogTitle:"Chat mit Gromix",welcomeTitle:"Hallo! Ich bin Gromix.",welcomeText:"Passe meine Persönlichkeit an und beginne.",suggestOne:"Was kannst du?",suggestTwo:"Hilf bei einem Projekt",inputPlaceholder:"Nachricht an Gromix...",inputHint:"Enter zum Senden · Shift+Enter für neue Zeile",settingsTitle:"KI-Einstellungen",interfaceLanguage:"Oberflächensprache",responseLanguage:"Antwortsprache",autoLanguage:"Automatisch erkennen",personality:"Persönlichkeit und Verhalten",mode:"Arbeitsmodus",universal:"Universal",chatMode:"Gespräch",workMode:"Arbeit",tone:"Persönlichkeit",friendly:"Freundlich",neutral:"Neutral",serious:"Ernst",playful:"Verspielt",professional:"Professionell",calm:"Ruhig",fineTuning:"Feineinstellungen",creativity:"Kreativität",creativityHint:"Von Logik bis zu neuen Ideen",detail:"Detailgrad",detailHint:"Kurze oder ausführliche Antworten",independence:"Eigeninitiative",independenceHint:"Wie aktiv nächste Schritte vorgeschlagen werden",humorLevel:"Humor",humorHint:"Von sachlich bis humorvoll",answerLength:"Standard-Antwortlänge",short:"Kurz",normal:"Normal",long:"Ausführlich",useHumor:"Humor erlauben",memory:"Speicher",localMemory:"Lokaler Chatverlauf",model:"Sprachmodell",enableOllama:"Ollama verwenden",ollamaAddress:"Ollama-Adresse",modelName:"Modellname",save:"Einstellungen speichern",saved:"Einstellungen gespeichert.",clearConfirm:"Gespeicherten Verlauf löschen?",cleared:"Neuer Chat. Verlauf gelöscht.",thinking:"Gromix denkt nach...",you:"DU",error:"Fehler: "}
+};
+let ui="ru";const t=k=>(dict[ui]||dict.ru)[k]||dict.ru[k]||k;
+function applyLanguage(lang){ui=dict[lang]?lang:"ru";document.documentElement.lang=ui;document.querySelectorAll("[data-i18n]").forEach(e=>e.textContent=t(e.dataset.i18n));document.querySelectorAll("[data-i18n-placeholder]").forEach(e=>e.placeholder=t(e.dataset.i18nPlaceholder));}
+function addMessage(role,text){const n=document.createElement("div");n.className="message "+role;const l=document.createElement("div");l.className="message-label";l.textContent=role==="user"?t("you"):"GROMIX";const b=document.createElement("div");b.textContent=text;n.append(l,b);chat.append(n);chat.scrollTop=chat.scrollHeight;}
+async function api(path,options={}){const r=await fetch(path,{headers:{"Content-Type":"application/json"},...options}),d=await r.json();if(!r.ok)throw Error(d.error||"Request failed");return d;}
+form.addEventListener("submit",async e=>{e.preventDefault();const message=input.value.trim();if(!message)return;if(chat.querySelector(".welcome"))chat.innerHTML="";addMessage("user",message);input.value="";$("send").disabled=true;const w=document.createElement("div");w.className="message bot";w.textContent=t("thinking");chat.append(w);try{const d=await api("/api/chat",{method:"POST",body:JSON.stringify({message})});w.remove();addMessage("bot",d.answer);}catch(err){w.remove();addMessage("bot",t("error")+err.message);}finally{$("send").disabled=false;input.focus();}});
+function openSettings(){panel.classList.remove("hidden");}$("settingsToggle").addEventListener("click",openSettings);$("settingsNav").addEventListener("click",openSettings);$("chatNav").addEventListener("click",()=>panel.classList.add("hidden"));$("closeSettings").addEventListener("click",()=>panel.classList.add("hidden"));
+$("clearChat").addEventListener("click",async()=>{if(!confirm(t("clearConfirm")))return;try{await api("/api/clear-memory",{method:"POST",body:"{}"});chat.innerHTML='<div class="welcome"><div class="orb">G</div><h2>'+t("cleared")+'</h2></div>';}catch(e){addMessage("bot",t("error")+e.message);}});
+document.querySelectorAll("[data-prompt]").forEach(b=>b.addEventListener("click",()=>{input.value=b.dataset.prompt;input.focus();}));
+["creativity","detail","independence","humor_level"].forEach(id=>$(id).addEventListener("input",()=>$(id+"Value").value=$(id).value));
+$("ui_language").addEventListener("change",e=>applyLanguage(e.target.value));
+$("saveSettings").addEventListener("click",async()=>{const s={mode:$("mode").value,tone:$("tone").value,language:$("language").value,creativity:+$("creativity").value,detail:+$("detail").value,independence:+$("independence").value,humor_level:+$("humor_level").value,answer_length:$("answer_length").value,humor:$("humor").checked,memory_enabled:$("memory_enabled").checked,ollama_enabled:$("ollama_enabled").checked,ollama_url:$("ollama_url").value.trim(),ollama_model:$("ollama_model").value.trim()};try{await api("/api/settings",{method:"POST",body:JSON.stringify(s)});$("settingsStatus").textContent=t("saved");}catch(e){$("settingsStatus").textContent=t("error")+e.message;}});
+(async()=>{try{const s=await api("/api/settings");for(const k of ["mode","tone","language","answer_length","ollama_url","ollama_model"])$(k).value=s[k];for(const k of ["humor","memory_enabled","ollama_enabled"])$(k).checked=!!s[k];for(const k of ["creativity","detail","independence","humor_level"]){$(k).value=s[k];$(k+"Value").value=s[k];}const h=await api("/api/history");if(h.items.length){chat.innerHTML="";h.items.forEach(x=>{addMessage("user",x.user);addMessage("bot",x.assistant);});}}catch(e){addMessage("bot",t("error")+e.message);}})();
+input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();form.requestSubmit();}});
