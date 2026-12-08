@@ -37,7 +37,13 @@ def load_settings() -> dict:
         for key, value in stored.items():
             if key in DEFAULTS:
                 result[key] = value
-    # Do not reuse the legacy default path: it may contain the previously bundled third-party model.\n    if result.get("model_path") == "models/gromix-model.gguf":\n        result["model_path"] = DEFAULTS["model_path"]\n    return result\n\n\ndef save_settings(settings: dict) -> None:
+    # Do not reuse the legacy default path: it may contain the previously bundled third-party model.
+    if result.get("model_path") == "models/gromix-model.gguf":
+        result["model_path"] = DEFAULTS["model_path"]
+    return result
+
+
+def save_settings(settings: dict) -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     safe = DEFAULTS.copy()
     safe.update({key: value for key, value in settings.items() if key in DEFAULTS})
