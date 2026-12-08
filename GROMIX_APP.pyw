@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-import socket
+import json
+import urllib.request
 import subprocess
 import sys
 import threading
@@ -20,9 +21,10 @@ LOG_FILE = LOG_DIR / "gromix.log"
 
 def is_running() -> bool:
     try:
-        with socket.create_connection((HOST, PORT), timeout=0.5):
-            return True
-    except OSError:
+        with urllib.request.urlopen(URL + "/api/settings", timeout=1.5) as response:
+            data = json.loads(response.read().decode("utf-8"))
+            return response.status == 200 and isinstance(data, dict) and "assistant_name" in data
+    except Exception:
         return False
 
 
