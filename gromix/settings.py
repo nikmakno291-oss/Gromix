@@ -3,7 +3,12 @@ import json
 from pathlib import Path
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 SETTINGS_FILE = DATA_DIR / "settings.json"
-DEFAULTS = {"assistant_name":"Gromix","mode":"universal","tone":"friendly","language":"auto","creativity":55,"detail":60,"independence":65,"humor_level":25,"answer_length":"normal","humor":True,"memory_enabled":True,"ollama_enabled":False,"ollama_url":"http://localhost:11434","ollama_model":"qwen2.5:0.5b"}
+DEFAULTS = {
+    "assistant_name":"Gromix","mode":"universal","tone":"friendly","language":"auto",
+    "creativity":55,"detail":60,"independence":65,"humor_level":25,"answer_length":"normal",
+    "humor":True,"memory_enabled":True,
+    "api_base_url":"","api_key":"","api_model":"","network_endpoints":"{}"
+}
 def load_settings() -> dict:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     if not SETTINGS_FILE.exists():
@@ -11,7 +16,10 @@ def load_settings() -> dict:
     try: stored=json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
     except (OSError,json.JSONDecodeError): stored={}
     result=DEFAULTS.copy()
-    if isinstance(stored,dict): result.update({k:v for k,v in stored.items() if k in DEFAULTS})
+    if isinstance(stored,dict):
+        for k,v in stored.items():
+            if k in DEFAULTS: result[k]=v
+        # Remove obsolete Ollama settings from the loaded configuration.
     return result
 def save_settings(settings: dict) -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
