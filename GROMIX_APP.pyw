@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import urllib.request
 import subprocess
 import sys
@@ -109,14 +110,27 @@ class GromixLauncher:
         messagebox.showerror("Gromix", error)
 
     def open_app(self) -> None:
-        if is_running():
-            webbrowser.open(URL)
-        else:
+        if not is_running():
             self.status.set("Сначала нажми «Запустить Gromix»")
+            return
+        for browser in ("msedge", "chrome"):
+            executable = shutil.which(browser)
+            if executable:
+                try:
+                    subprocess.Popen(
+                        [executable, f"--app={URL}"],
+                        cwd=ROOT,
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                    )
+                    return
+                except OSError:
+                    pass
+        webbrowser.open(URL)
 
     def close(self) -> None:
-        if self.process and self.process.poll() is None:
-            self.process.terminate()
+        # Closing the launcher must not stop the server behind the app window.
         self.root.destroy()
 
 
