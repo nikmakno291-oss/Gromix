@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gromix — локальный ИИ</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">G</div><div><strong>Gromix</strong><small>LOCAL AI</small></div></div>
+      <button class="new-chat" id="clearChat">＋ Новый диалог</button>
+      <div class="side-label">ПРОСТРАНСТВО</div>
+      <div class="side-item active">✦ Чат</div>
+      <div class="side-item">⚙ Настройки</div>
+      <div class="side-note">Локальный режим<br><span class="status-dot"></span> На этом компьютере</div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div><span class="eyebrow">ВАШ ЛОКАЛЬНЫЙ ПОМОЩНИК</span><h1>Диалог с Gromix</h1></div><button id="settingsToggle" class="settings-button">⚙ Настройки</button></header>
+      <section id="chat" class="chat-area"><div class="welcome"><div class="orb">✦</div><h2>Привет! Я Gromix.</h2><p>Твоя локальная ИИ-система. Напиши сообщение, чтобы начать.</p><div class="suggestions"><button data-prompt="Расскажи, что ты умеешь">Что ты умеешь?</button><button data-prompt="Помоги составить план проекта">Помоги с проектом</button></div></div></section>
+      <form id="chatForm" class="composer"><textarea id="message" rows="1" placeholder="Напиши сообщение Gromix..." required></textarea><button id="send" type="submit">➤</button><div class="composer-hint">Enter — отправить · Shift+Enter — новая строка</div></form>
+    </main>
+    <aside id="settingsPanel" class="settings-panel hidden"><div class="panel-head"><h2>Настройки</h2><button id="closeSettings">✕</button></div>
+      <label>Режим работы<select id="mode"><option value="universal">Универсальный</option><option value="chat">Общение</option><option value="work">Работа</option></select></label>
+      <label>Характер<select id="tone"><option value="friendly">Дружелюбный</option><option value="neutral">Нейтральный</option><option value="serious">Серьёзный</option><option value="playful">Игривый</option></select></label>
+      <label>Длина ответов<select id="answer_length"><option value="short">Короткие</option><option value="normal">Обычные</option><option value="detailed">Подробные</option></select></label>
+      <label class="switch-row">Юмор <input id="humor" type="checkbox"></label>
+      <label class="switch-row">Локальная память <input id="memory_enabled" type="checkbox"></label>
+      <div class="divider"></div><h3>Локальная языковая модель</h3>
+      <label class="switch-row">Использовать Ollama <input id="ollama_enabled" type="checkbox"></label>
+      <label>Адрес Ollama<input id="ollama_url" type="text" placeholder="http://localhost:11434"></label>
+      <label>Название модели<input id="ollama_model" type="text" placeholder="qwen2.5:0.5b"></label>
+      <button id="saveSettings" class="save-button">Сохранить настройки</button><p id="settingsStatus" class="settings-status"></p>
+    </aside>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>
