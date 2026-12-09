@@ -290,6 +290,8 @@ class GromixSetup:
 
     def refresh_runtime_label(self) -> None:
         path = model_file(self._collect()) if "model_path" in self.vars else ROOT / DEFAULTS["model_path"]
+        if path.is_file():
+            self.vars["model_path"].set(str(path))
         runtime_text = "движок установлен" if runtime_installed() else "движок будет установлен автоматически"
         model_text = "модель найдена" if path.is_file() else "файл модели пока не найден"
         self.runtime_label.configure(text=f"Локально: {runtime_text}. GGUF: {model_text}. Интернет нужен только для первой установки движка.")
