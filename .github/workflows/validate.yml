@@ -28,6 +28,7 @@ jobs:
               print(f"OK: {file}")
           PY
           node --check web/app.js
+          python -m unittest discover -s tests -v
 
   powershell:
     runs-on: windows-latest
