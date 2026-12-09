@@ -6,6 +6,8 @@ import math
 import operator
 import re
 from pathlib import Path
+
+from .memory import read_memory
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -269,6 +271,14 @@ def answer(question: str, settings: dict | None = None) -> str:
     if any(phrase in lowered for phrase in ("что ты умеешь", "твои возможности", "чем можешь помочь")):
         return "Я умею искать определения и объяснения в своей базе, отвечать на часть вопросов по математике, физике, биологии, программированию и информатике, выполнять простые вычисления и искать по добавленным тобой TXT/MD/JSON-документам. Это ранняя версия: свободная генерация длинных ответов собственной нейросетью ещё не реализована."
 
+    # Reuse the last topic for short follow-up questions.
+    if len(_tokens(query)) <= 3:
+        history = read_memory()
+        if history:
+            previous = str(history[-1].get("user", "")).strip()
+            if previous:
+                query = previous + " " + query
+
     records = _load_records()
     ranked = _score(query, records)
     if not ranked or ranked[0][0] < 0.75:
@@ -283,7 +293,7 @@ def answer(question: str, settings: dict | None = None) -> str:
     source = top.get("source", "Gromix Core")
     detail = settings.get("answer_detail", "normal")
     if detail == "short":
-        first_sentence = re.split(r"(?<=[.!?])\\s+", result, maxsplit=1)
+        first_sentence = re.split(r"(?<=[.!?])\s+", result, maxsplit=1)
         if first_sentence:
             result = first_sentence[0]
     if detail == "detailed" and len(ranked) > 1 and ranked[1][0] >= max(0.9, top_score * 0.62):
