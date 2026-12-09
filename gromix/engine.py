@@ -3,45 +3,43 @@ from __future__ import annotations
 from typing import Any
 
 from .core import answer as core_answer
-from .core import connect_local_model, core_status, relevant_context
-from .llm import generate, list_models
+from .core import connect_local_model, core_status
+from .language import model_status, train_model
 
 
 class LocalModelError(RuntimeError):
-    """Raised when the local Gromix knowledge system cannot load."""
+    """Raised when the local Gromix engine cannot initialize."""
 
 
 def local_status(settings: dict | None = None) -> dict[str, Any]:
     status = core_status()
     settings = settings or {}
-    status["generation"] = "ollama"
-    status["model_url"] = settings.get("model_url", "http://127.0.0.1:11434")
-    status["model_name"] = settings.get("model_name", "")
-    status["generation_enabled"] = bool(settings.get("generation_enabled", True))
+    status.update({
+        "generation": "gromix-native",
+        "generation_enabled": bool(settings.get("generation_enabled", True)),
+        "native_model": model_status(),
+        "model_kind": "Gromix native statistical language model",
+    })
     return status
 
 
-def available_models(settings: dict | None = None) -> dict[str, Any]:
-    models, problem = list_models(settings or {})
-    return {"models": models, "ok": problem is None, "error": problem}
+def train_native_model() -> dict[str, Any]:
+    from .core import _load_records
+    texts = []
+    for item in _load_records():
+        question = str(item.get("question", "")).strip()
+        answer = str(item.get("answer", "")).strip()
+        if question:
+            texts.append(question)
+        if answer:
+            texts.append(answer)
+    return train_model(texts)
 
 
 def answer(message: str, settings: dict) -> str:
     ok, problem = connect_local_model(settings)
     if not ok:
         raise LocalModelError(problem)
-    if settings.get("generation_enabled", True):
-        context = relevant_context(message, limit=4)
-        from .memory import read_memory
-        history = read_memory() if settings.get("memory_enabled", True) else []
-        generated, error = generate(message, settings, context, history)
-        if generated:
-            return generated
-        local = core_answer(message, settings)
-        if "пока нет подходящего материала" not in local:
-            return local + "\n\n— Ответ сформирован локальным ядром знаний: генеративная модель сейчас недоступна."
-        return (
-            "Я пока не могу сгенерировать ответ: " + (error or "локальная модель недоступна") +
-            "\n\nОткрой «Настройки ИИ», проверь адрес Ollama и наличие установленной модели."
-        )
+    # The reliable knowledge engine remains active while the native language
+    # model is experimental and being trained.
     return core_answer(message, settings)
