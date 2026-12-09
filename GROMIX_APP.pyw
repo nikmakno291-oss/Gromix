@@ -189,7 +189,6 @@ class GromixSetup:
                   activebackground="#4b8aff", relief="flat", padx=18, pady=11,
                   font=("Segoe UI", 10, "bold"))
         self.launch_button.pack(side="right")
-        self.refresh_runtime_label()
 
     def _section(self, text: str) -> None:
         tk.Label(self.form, text=text, fg="#6f9de9", bg="#0b1020",
