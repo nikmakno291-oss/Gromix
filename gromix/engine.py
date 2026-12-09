@@ -85,13 +85,14 @@ def _ensure_local_model(settings: dict) -> tuple[bool, str]:
     model = _resolve_model_path(settings)
     if not model.is_file():
         return False, (
-            "Собственная модель Gromix не найдена. Установи локальный движок через INSTALL_LOCAL_AI.bat, "
-            "затем помести собственные совместимые веса GGUF в models/gromix-own-model.gguf. "
+            "Файл модели GGUF не найден. Открой GROMIX_APP.pyw, выбери свой локальный файл .gguf "
+            "и нажми «Сохранить и запустить». Сам установщик движка не создаёт и не обучает веса модели."
         )
     runtime = _find_runtime()
     if runtime is None:
         return False, (
-            "Локальный движок GGUF не установлен. Запусти INSTALL_LOCAL_AI.bat при подключённом интернете. "
+            "Локальный движок ещё не установлен. Открой GROMIX_APP.pyw и нажми «Сохранить и запустить» — "
+            "приложение установит движок автоматически."
         )
     model_key = str(model)
     with _MODEL_LOCK:
