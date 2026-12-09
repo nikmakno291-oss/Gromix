@@ -23,7 +23,7 @@ class GromixCoreTests(unittest.TestCase):
 
     def test_unknown_question_does_not_invent_answer(self) -> None:
         result = answer("Где лежит мой зелёный карандаш под кроватью?", {})
-        self.assertIn("пока нет подходящего материала", result)
+        self.assertIn("достаточных собственных знаний", result)
 
 
 if __name__ == "__main__":
