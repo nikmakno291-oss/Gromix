@@ -20,7 +20,8 @@ ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 KNOWLEDGE = ROOT / "knowledge"
 PROFILES_FILE = DATA / "app_profiles.json"
-URL = "http://127.0.0.1:8765"
+URL = "http://127.0.0.1:8766"
+EXPECTED_SERVER_VERSION = "0.2.0"
 SUPPORTED_DOCS = {".txt", ".md", ".rst", ".csv", ".json", ".jsonl"}
 
 
@@ -338,7 +339,9 @@ class GromixSetup:
     def _launch_worker(self) -> None:
         try:
             try:
-                request_json("/api/status", timeout=2)
+                health = request_json("/api/health", timeout=2)
+                if health.get("service") != "Gromix" or health.get("version") != EXPECTED_SERVER_VERSION:
+                    raise RuntimeError("На новом порту отвечает неизвестная версия сервера Gromix.")
             except Exception:
                 DATA.mkdir(parents=True, exist_ok=True)
                 log = (DATA / "gromix.log").open("a", encoding="utf-8")
@@ -352,12 +355,14 @@ class GromixSetup:
                 log.close()
                 for _ in range(40):
                     try:
-                        request_json("/api/status", timeout=2)
-                        break
+                        health = request_json("/api/health", timeout=2)
+                        if health.get("service") == "Gromix" and health.get("version") == EXPECTED_SERVER_VERSION:
+                            break
+                        raise RuntimeError("Запустилась неподходящая версия сервера Gromix.")
                     except Exception:
                         time.sleep(0.5)
                 else:
-                    raise RuntimeError(f"Локальный сервер не запустился. Проверь {DATA / 'gromix.log'}.")
+                    raise RuntimeError(f"Локальный сервер не запустился или не прошёл проверку версии. Проверь {DATA / 'gromix.log'}.")
             self.root.after(0, lambda: self.status.set("Проверяю локальную базу Gromix…"))
             result = request_json("/api/connect", {}, timeout=20)
             if not result.get("ok"):
