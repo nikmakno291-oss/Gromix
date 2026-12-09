@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import json
 import ipaddress
+import re
 import socket
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
+from .core import KNOWLEDGE_DIR
 from .engine import LocalModelError, answer, local_status, train_native_model
 from .memory import add_exchange, clear_memory, read_memory
 from .settings import load_settings, save_settings
@@ -14,6 +16,8 @@ from .settings import load_settings, save_settings
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 ALLOWED = {"answer_detail", "memory_enabled", "generation_enabled"}
+KNOWLEDGE_EXTENSIONS = {".txt", ".md", ".rst", ".csv", ".json", ".jsonl"}
+MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -29,7 +33,7 @@ class Handler(BaseHTTPRequestHandler):
     def _body(self):
         try:
             size = int(self.headers.get("Content-Length", "0"))
-            if size < 0 or size > 20000:
+            if size < 0 or size > MAX_UPLOAD_BYTES + 20000:
                 return {}
             value = json.loads(self.rfile.read(size).decode("utf-8")) if size else {}
             return value if isinstance(value, dict) else {}
@@ -39,7 +43,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlparse(self.path).path
         if path == "/api/health":
-            self._json({"ok": True, "service": "Gromix", "version": "0.4.0"})
+            self._json({"ok": True, "service": "Gromix", "version": "0.5.0"})
             return
         if path == "/favicon.ico":
             self.send_response(204)
@@ -78,6 +82,43 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         path = urlparse(self.path).path
         data = self._body()
+        if path == "/api/knowledge/upload":
+            filename = str(data.get("filename", "")).strip()
+            content = data.get("content")
+            extension = Path(filename).suffix.lower()
+            if extension not in KNOWLEDGE_EXTENSIONS:
+                self._json({"error": "Поддерживаются только TXT, MD, RST, CSV, JSON и JSONL."}, 400)
+                return
+            if not isinstance(content, str) or not content.strip():
+                self._json({"error": "Файл пустой или не удалось прочитать его содержимое."}, 400)
+                return
+            if len(content.encode("utf-8")) > MAX_UPLOAD_BYTES:
+                self._json({"error": "Размер одного файла не должен превышать 5 МБ."}, 413)
+                return
+            safe_name = re.sub(r"[^A-Za-zА-Яа-яЁё0-9._-]+", "_", Path(filename).name).strip("._")
+            if not safe_name or Path(safe_name).suffix.lower() not in KNOWLEDGE_EXTENSIONS:
+                self._json({"error": "Некорректное имя файла."}, 400)
+                return
+            try:
+                upload_dir = KNOWLEDGE_DIR / "user_uploads"
+                upload_dir.mkdir(parents=True, exist_ok=True)
+                destination = upload_dir / safe_name
+                stem, suffix = destination.stem, destination.suffix
+                index = 2
+                while destination.exists():
+                    destination = upload_dir / f"{stem}-{index}{suffix}"
+                    index += 1
+                destination.write_text(content, encoding="utf-8")
+                status = local_status(load_settings())
+                self._json({
+                    "ok": True,
+                    "filename": destination.name,
+                    "knowledge_files": status.get("knowledge_files", 0),
+                    "knowledge_items": status.get("knowledge_items", 0),
+                })
+            except OSError as exc:
+                self._json({"error": f"Не удалось сохранить файл: {exc}"}, 500)
+            return
         if path == "/api/train":
             try:
                 result = train_native_model()
@@ -148,7 +189,7 @@ def get_lan_ip() -> str | None:
 
 def main():
     lan_ip = get_lan_ip()
-    print("Gromix Native Engine 0.4.0 запущен.")
+    print("Gromix Native Engine 0.5.0 запущен.")
     print("На этом ПК: http://127.0.0.1:8766")
     if lan_ip:
         print(f"По Wi-Fi на других устройствах: http://{lan_ip}:8766")
