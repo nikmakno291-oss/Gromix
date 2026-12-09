@@ -66,18 +66,17 @@ function Download-WithProgress([string]$Url, [string]$Destination) {
 
 try {
     New-Item -ItemType Directory -Force -Path $Temp, $BackupRoot | Out-Null
-    Write-Host "Checking GitHub for a new Gromix version..."
+    Write-Host "Checking GitHub and repairing the local Gromix installation..."
     $Api = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/commits/main" -Headers @{"User-Agent"="Gromix-Updater"}
     $Latest = $Api.sha
     $VersionFile = Join-Path $Root "data\installed_commit.txt"
     $Current = if (Test-Path $VersionFile) { (Get-Content $VersionFile -Raw).Trim() } else { "unknown" }
 
     if ($Current -eq $Latest) {
-        Write-Host "Gromix is already up to date. No files to download."
-        exit 0
+        Write-Host "Version marker matches GitHub. Reinstalling application files anyway to repair any incomplete or stale local files."
+    } else {
+        Write-Host "New version found: $($Latest.Substring(0,7))"
     }
-
-    Write-Host "New version found: $($Latest.Substring(0,7))"
     $Url = "https://codeload.github.com/$Repo/zip/refs/heads/main"
     Download-WithProgress -Url $Url -Destination $Zip
 
