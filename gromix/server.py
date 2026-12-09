@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import ipaddress
+import socket
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -114,10 +116,44 @@ class Handler(BaseHTTPRequestHandler):
         print(f"[Gromix] {args[0] if args else format}")
 
 
+def get_lan_ip() -> str | None:
+    candidates = set()
+    try:
+        for item in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            address = item[4][0]
+            ip = ipaddress.ip_address(address)
+            if ip.is_private and not ip.is_loopback and not ip.is_link_local:
+                candidates.add(address)
+    except OSError:
+        pass
+
+    if candidates:
+        return sorted(candidates)[0]
+
+    probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        probe.connect(("192.0.2.1", 80))
+        address = probe.getsockname()[0]
+        ip = ipaddress.ip_address(address)
+        if ip.is_private and not ip.is_loopback:
+            return address
+    except OSError:
+        pass
+    finally:
+        probe.close()
+    return None
+
+
 def main():
+    lan_ip = get_lan_ip()
     print("Gromix запущен: http://127.0.0.1:8765")
+    if lan_ip:
+        print(f"Открой на других устройствах в этой Wi-Fi сети: http://{lan_ip}:8765")
+    else:
+        print("Не удалось определить IP Wi-Fi. Узнай IPv4 командой ipconfig.")
+    print("Для доступа с других устройств разреши Python в брандмауэре Windows для частных сетей.")
     print("Локальная модель будет загружена при первом сообщении.")
-    ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()
+    ThreadingHTTPServer(("0.0.0.0", 8765), Handler).serve_forever()
 
 
 if __name__ == "__main__":
