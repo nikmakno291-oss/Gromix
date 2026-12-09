@@ -87,6 +87,14 @@ def count_local_documents() -> int:
     return sum(1 for p in KNOWLEDGE.rglob("*") if p.is_file() and p.suffix.lower() in SUPPORTED_DOCS)
 
 
+def count_builtin_knowledge() -> int:
+    source = ROOT / "gromix" / "core_knowledge.jsonl"
+    try:
+        return sum(1 for line in source.read_text(encoding="utf-8").splitlines() if line.strip())
+    except OSError:
+        return 0
+
+
 class GromixSetup:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
@@ -134,7 +142,7 @@ class GromixSetup:
 
         self._section("БАЗА ЗНАНИЙ")
         tk.Label(self.form,
-                 text="В Gromix уже встроено 75 тематических объяснений. Можно добавить свои документы — поиск будет выполняться прямо на компьютере.",
+                 text="Добавляй собственные TXT, Markdown и другие текстовые материалы — поиск будет выполняться прямо на компьютере.",
                  fg="#a9bbd8", bg="#0b1020", wraplength=550, justify="left",
                  font=("Segoe UI", 9)).pack(anchor="w", padx=9, pady=(2, 8))
         actions = tk.Frame(self.form, bg="#0b1020")
@@ -316,7 +324,7 @@ class GromixSetup:
 
     def refresh_knowledge_label(self) -> None:
         self.knowledge_label.configure(
-            text=f"Встроенная база: 75 тем · Твои документы: {count_local_documents()}"
+            text=f"Встроенная база: {count_builtin_knowledge()} тем · Твои документы: {count_local_documents()}"
         )
 
     def save_and_launch(self) -> None:
