@@ -30,7 +30,7 @@ _MODEL_PATH: str | None = None
 _MODEL_LOCK = threading.Lock()
 
 
-def _resolve_model_path(settings: dict) -> Path:
+class LocalModelError(RuntimeError):\n    """Raised when the local model cannot be started or reached."""\n\n\ndef _resolve_model_path(settings: dict) -> Path:
     raw = str(settings.get("model_path", "models/gromix-own-model.gguf")).strip()
     path = Path(raw).expanduser()
     return path if path.is_absolute() else (ROOT / path).resolve()
