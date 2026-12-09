@@ -38,6 +38,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlparse(self.path).path
+        if path == "/api/health":
+            self._json({"ok": True, "service": "Gromix", "version": "0.2.0"})
+            return
+        if path == "/favicon.ico":
+            self.send_response(204)
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            return
         if path == "/api/settings":
             self._json(load_settings())
             return
@@ -62,6 +70,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", f"{kind}; charset=utf-8")
         self.send_header("Content-Length", str(len(content)))
+        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+        self.send_header("Pragma", "no-cache")
         self.end_headers()
         self.wfile.write(content)
 
@@ -117,43 +127,44 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def get_lan_ip() -> str | None:
-    candidates = set()
-    try:
-        for item in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
-            address = item[4][0]
-            ip = ipaddress.ip_address(address)
-            if ip.is_private and not ip.is_loopback and not ip.is_link_local:
-                candidates.add(address)
-    except OSError:
-        pass
-
-    if candidates:
-        return sorted(candidates)[0]
-
+    # Ask Windows which interface it would use for an outbound IPv4 route.
     probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
         probe.connect(("192.0.2.1", 80))
         address = probe.getsockname()[0]
         ip = ipaddress.ip_address(address)
-        if ip.is_private and not ip.is_loopback:
+        if ip.is_private and not ip.is_loopback and not ip.is_link_local:
             return address
     except OSError:
         pass
     finally:
         probe.close()
+
+    # Fallback for machines without a default route.
+    try:
+        for item in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            address = item[4][0]
+            ip = ipaddress.ip_address(address)
+            if ip.is_private and not ip.is_loopback and not ip.is_link_local:
+                return address
+    except OSError:
+        pass
     return None
 
 
 def main():
     lan_ip = get_lan_ip()
-    print("Gromix запущен: http://127.0.0.1:8765")
+    print("Gromix Core 0.2.0 запущен.")
+    print("На этом ПК: http://127.0.0.1:8765")
     if lan_ip:
-        print(f"Открой на других устройствах в этой Wi-Fi сети: http://{lan_ip}:8765")
+        print(f"По Wi-Fi на других устройствах: http://{lan_ip}:8765")
     else:
-        print("Не удалось определить IP Wi-Fi. Узнай IPv4 командой ipconfig.")
-    print("Для доступа с других устройств разреши Python в брандмауэре Windows для частных сетей.")
-    print("Локальная модель будет загружена при первом сообщении.")
-    ThreadingHTTPServer(("0.0.0.0", 8765), Handler).serve_forever()
+        print("Не удалось определить IPv4. Проверь подключение Wi-Fi командой ipconfig.")
+    print("Сервер принимает подключения на всех сетевых интерфейсах (0.0.0.0:8765).")
+    print("Если другие устройства не открывают страницу, разреши входящие подключения TCP 8765 только для частной сети Windows.")
+    httpd = ThreadingHTTPServer(("0.0.0.0", 8765), Handler)
+    httpd.daemon_threads = True
+    httpd.serve_forever()
 
 
 if __name__ == "__main__":
