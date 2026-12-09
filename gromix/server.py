@@ -76,13 +76,25 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         path = urlparse(self.path).path
         data = self._body()
+        if path == "/api/connect":
+            settings = load_settings()
+            ok, problem = connect_local_model(settings)
+            if not ok:
+                self._json({"ok": False, "error": problem}, 503)
+                return
+            self._json({"ok": True, "status": local_status(settings)})
+            return
         if path == "/api/chat":
             message = str(data.get("message", "")).strip()[:4000]
             if not message:
                 self._json({"error": "Напиши сообщение."}, 400)
                 return
             settings = load_settings()
-            result = answer(message, settings)
+            try:
+                result = answer(message, settings)
+            except LocalModelError as exc:
+                self._json({"error": str(exc)}, 503)
+                return
             if settings.get("memory_enabled", True):
                 add_exchange(message, result)
             self._json({"answer": result})
