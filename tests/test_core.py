@@ -22,7 +22,7 @@ class GromixCoreTests(unittest.TestCase):
         self.assertIn("Python", result)
 
     def test_unknown_question_does_not_invent_answer(self) -> None:
-        result = answer("Какая погода будет на Марсе в моём городе завтра?", {})
+        result = answer("Где лежит мой зелёный карандаш под кроватью?", {})
         self.assertIn("не нашёл надёжный ответ", result)
 
 
