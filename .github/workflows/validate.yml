@@ -12,7 +12,7 @@ jobs:
     steps:
       - name: Download source archive
         run: |
-          curl --fail --location --retry 3 --retry-delay 2 "https://api.github.com/repos/nikmakno291-oss/Gromix/zipball/main" --output gromix.zip
+          curl --fail --location --retry 3 --retry-delay 2 "https://api.github.com/repos/nikmakno291-oss/Gromix/zipball/${GITHUB_SHA}" --output gromix.zip
           mkdir source
           unzip -q gromix.zip -d source
           ROOT="$(find source -type f -name GROMIX_APP.pyw -printf '%h\n' | head -n 1)"
