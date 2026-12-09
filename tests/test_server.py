@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import json
+import tempfile
 import threading
 import unittest
-from urllib.request import urlopen
+from pathlib import Path
+from urllib.request import Request, urlopen
 from http.server import ThreadingHTTPServer
+from unittest.mock import patch
 
 from gromix.server import Handler
 
@@ -30,6 +33,7 @@ class GromixServerTests(unittest.TestCase):
             self.assertEqual(response.status, 200)
             self.assertTrue(data["ok"])
             self.assertEqual(data["service"], "Gromix")
+            self.assertEqual(data["version"], "0.5.0")
 
     def test_status_endpoint_returns_local_core(self) -> None:
         with urlopen(self.base + "/api/status", timeout=5) as response:
@@ -40,10 +44,57 @@ class GromixServerTests(unittest.TestCase):
     def test_index_uses_versioned_assets_and_disables_cache(self) -> None:
         with urlopen(self.base + "/", timeout=3) as response:
             page = response.read().decode("utf-8")
-            self.assertIn("/app.js?v=0.4.0", page)
-            self.assertIn("/styles.css?v=0.4.0", page)
-            self.assertIn("settingsPanel", page)
+            self.assertIn("/app.js?v=0.5.0", page)
+            self.assertIn("/styles.css?v=0.5.0", page)
+            self.assertIn("knowledgeFiles", page)
+            self.assertIn("uploadKnowledge", page)
             self.assertIn("no-store", response.headers.get("Cache-Control", ""))
+
+    def test_upload_file_becomes_searchable_knowledge(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            target = Path(folder)
+            with patch("gromix.server.KNOWLEDGE_DIR", target), patch("gromix.core.KNOWLEDGE_DIR", target):
+                payload = {
+                    "filename": "custom-topic.jsonl",
+                    "content": json.dumps({
+                        "question": "Что такое тестовая система Gromix?",
+                        "answer": "Тестовая система Gromix хранит пользовательские знания локально.",
+                        "source": "test upload",
+                    }, ensure_ascii=False),
+                }
+                request = Request(
+                    self.base + "/api/knowledge/upload",
+                    data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urlopen(request, timeout=5) as response:
+                    result = json.loads(response.read().decode("utf-8"))
+                self.assertTrue(result["ok"])
+                self.assertEqual(result["filename"], "custom-topic.jsonl")
+                self.assertTrue((target / "user_uploads" / "custom-topic.jsonl").is_file())
+
+                chat_payload = {"message": "Что такое тестовая система Gromix?"}
+                chat_request = Request(
+                    self.base + "/api/chat",
+                    data=json.dumps(chat_payload, ensure_ascii=False).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urlopen(chat_request, timeout=5) as response:
+                    answer = json.loads(response.read().decode("utf-8"))["answer"]
+                self.assertIn("хранит пользовательские знания локально", answer)
+
+    def test_upload_rejects_unsupported_extension(self) -> None:
+        payload = {"filename": "payload.exe", "content": "not allowed"}
+        request = Request(
+            self.base + "/api/knowledge/upload",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with self.assertRaises(Exception):
+            urlopen(request, timeout=3)
 
     def test_favicon_is_a_clean_no_content_response(self) -> None:
         with urlopen(self.base + "/favicon.ico", timeout=3) as response:
