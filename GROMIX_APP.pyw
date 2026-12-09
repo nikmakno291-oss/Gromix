@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import threading
@@ -17,8 +18,10 @@ from gromix.settings import DEFAULTS, load_settings, save_settings
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
+KNOWLEDGE = ROOT / "knowledge"
 PROFILES_FILE = DATA / "app_profiles.json"
 URL = "http://127.0.0.1:8765"
+SUPPORTED_DOCS = {".txt", ".md", ".rst", ".csv", ".json", ".jsonl"}
 
 
 def read_profiles() -> dict:
@@ -30,7 +33,13 @@ def read_profiles() -> dict:
             active = saved.get("active_profile", next(iter(profiles)))
             if active not in profiles:
                 active = next(iter(profiles))
-            return {"active_profile": active, "profiles": profiles}
+            cleaned = {}
+            for name, config in profiles.items():
+                cleaned[str(name)] = {
+                    **DEFAULTS,
+                    **{k: v for k, v in config.items() if k in DEFAULTS}
+                } if isinstance(config, dict) else DEFAULTS.copy()
+            return {"active_profile": active, "profiles": cleaned}
     except (OSError, json.JSONDecodeError, AttributeError):
         pass
     initial = load_settings()
@@ -44,25 +53,11 @@ def write_profiles(data: dict) -> None:
     temp.replace(PROFILES_FILE)
 
 
-def model_file(settings: dict) -> Path:
-    raw = str(settings.get("model_path", DEFAULTS["model_path"])).strip()
-    path = Path(raw).expanduser()
-    path = path if path.is_absolute() else (ROOT / path).resolve()
-    if path.is_file():
-        return path
-    models_dir = ROOT / "models"
-    if models_dir.is_dir():
-        candidates = sorted(models_dir.rglob("*.gguf"), key=lambda item: item.stat().st_size, reverse=True)
-        if candidates:
-            return candidates[0]
-    return path
-
-
-def request_json(path: str, payload: dict | None = None, timeout: float = 3.0) -> dict:
-    data = None if payload is None else json.dumps(payload, ensure_ascii=False).encode("utf-8")
+def request_json(path: str, payload: dict | None = None, timeout: float = 5.0) -> dict:
+    body = None if payload is None else json.dumps(payload, ensure_ascii=False).encode("utf-8")
     request = urllib.request.Request(
         URL + path,
-        data=data,
+        data=body,
         headers={"Content-Type": "application/json"},
         method="GET" if payload is None else "POST",
     )
@@ -72,33 +67,32 @@ def request_json(path: str, payload: dict | None = None, timeout: float = 3.0) -
     except urllib.error.HTTPError as exc:
         raw = exc.read().decode("utf-8", errors="replace")
         try:
-            body = json.loads(raw)
+            data = json.loads(raw)
         except json.JSONDecodeError:
-            body = {}
-        raise RuntimeError(body.get("error") or f"Локальный сервер вернул ошибку {exc.code}.") from exc
+            data = {}
+        raise RuntimeError(data.get("error") or f"Локальный сервер ответил с кодом {exc.code}.") from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"Не удалось подключиться к локальному серверу: {exc.reason}") from exc
     try:
         result = json.loads(raw)
     except json.JSONDecodeError as exc:
-        raise RuntimeError("Сервер Gromix вернул не JSON. Проверь, что запущена новая версия приложения.") from exc
+        raise RuntimeError("Сервер вернул не JSON. Закрой старый процесс Gromix и повтори запуск.") from exc
     if not isinstance(result, dict):
-        raise RuntimeError("Некорректный ответ локального сервера.")
+        raise RuntimeError("Локальный сервер вернул некорректный ответ.")
     return result
 
 
-def runtime_installed() -> bool:
-    runtime = ROOT / "runtime"
-    names = {"llama-server.exe", "llama-server"}
-    if not runtime.exists():
-        return False
-    return any(p.name in names for p in runtime.rglob("*") if p.is_file())
+def count_local_documents() -> int:
+    KNOWLEDGE.mkdir(parents=True, exist_ok=True)
+    return sum(1 for p in KNOWLEDGE.rglob("*") if p.is_file() and p.suffix.lower() in SUPPORTED_DOCS)
 
 
 class GromixSetup:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         self.root.title("Gromix — настройка приложения")
-        self.root.geometry("690x790")
-        self.root.minsize(620, 680)
+        self.root.geometry("650x690")
+        self.root.minsize(590, 620)
         self.root.configure(bg="#0b1020")
         self.profiles = read_profiles()
         self.vars: dict[str, tk.Variable] = {}
@@ -112,69 +106,63 @@ class GromixSetup:
         title.pack(fill="x", padx=26, pady=(20, 8))
         tk.Label(title, text="Gromix", fg="#eaf1ff", bg="#0b1020",
                  font=("Segoe UI", 25, "bold")).pack(anchor="w")
-        tk.Label(title, text="НАСТРОЙКА ПРИЛОЖЕНИЯ", fg="#7892bb", bg="#0b1020",
+        tk.Label(title, text="CORE 0.1  ·  ЛОКАЛЬНАЯ СИСТЕМА ЗНАНИЙ",
+                 fg="#7892bb", bg="#0b1020",
                  font=("Segoe UI", 9, "bold")).pack(anchor="w", pady=(2, 0))
 
-        canvas_wrap = tk.Frame(self.root, bg="#0b1020")
-        canvas_wrap.pack(fill="both", expand=True, padx=20, pady=8)
-        canvas = tk.Canvas(canvas_wrap, bg="#0b1020", highlightthickness=0)
-        scroll = ttk.Scrollbar(canvas_wrap, orient="vertical", command=canvas.yview)
+        wrap = tk.Frame(self.root, bg="#0b1020")
+        wrap.pack(fill="both", expand=True, padx=20, pady=8)
+        canvas = tk.Canvas(wrap, bg="#0b1020", highlightthickness=0)
+        scroll = ttk.Scrollbar(wrap, orient="vertical", command=canvas.yview)
         self.form = tk.Frame(canvas, bg="#0b1020")
         self.form.bind("<Configure>", lambda _e: canvas.configure(scrollregion=canvas.bbox("all")))
-        canvas.create_window((0, 0), window=self.form, anchor="nw", width=620)
+        canvas.create_window((0, 0), window=self.form, anchor="nw", width=570)
         canvas.configure(yscrollcommand=scroll.set)
         canvas.pack(side="left", fill="both", expand=True)
         scroll.pack(side="right", fill="y")
         canvas.bind_all("<MouseWheel>", lambda e: canvas.yview_scroll(int(-e.delta / 120), "units"))
 
-        self._section("ПРОФИЛЬ НАСТРОЕК")
-        row = tk.Frame(self.form, bg="#0b1020")
-        row.pack(fill="x", padx=8, pady=5)
-        tk.Label(row, text="Сохранённые профили", fg="#b8c8e5", bg="#0b1020",
+        self._section("ПРОФИЛЬ")
+        box = tk.Frame(self.form, bg="#0b1020")
+        box.pack(fill="x", padx=8, pady=5)
+        tk.Label(box, text="Сохранённые настройки", fg="#b8c8e5", bg="#0b1020",
                  font=("Segoe UI", 10)).pack(anchor="w")
-        self.profile_choice = ttk.Combobox(row, state="readonly", values=list(self.profiles["profiles"]))
+        self.profile_choice = ttk.Combobox(box, state="readonly", values=list(self.profiles["profiles"]))
         self.profile_choice.pack(fill="x", pady=(5, 8))
         self.profile_choice.bind("<<ComboboxSelected>>", lambda _e: self.load_profile(self.profile_choice.get()))
         self._entry("profile_name", "Название профиля", "Основной профиль")
 
-        self._section("ЛОКАЛЬНАЯ МОДЕЛЬ")
-        model_row = tk.Frame(self.form, bg="#0b1020")
-        model_row.pack(fill="x", padx=8, pady=5)
-        tk.Label(model_row, text="Файл модели GGUF", fg="#b8c8e5", bg="#0b1020",
-                 font=("Segoe UI", 10)).pack(anchor="w")
-        model_line = tk.Frame(model_row, bg="#0b1020")
-        model_line.pack(fill="x", pady=(5, 0))
-        self.vars["model_path"] = tk.StringVar()
-        tk.Entry(model_line, textvariable=self.vars["model_path"], bg="#14213a", fg="#edf3ff",
-                 insertbackground="white", relief="flat").pack(side="left", fill="x", expand=True, ipady=9)
-        tk.Button(model_line, text="Обзор…", command=self.browse_model, bg="#22385c", fg="white",
-                  relief="flat", padx=13, pady=8).pack(side="left", padx=(7, 0))
-        self.runtime_label = tk.Label(self.form, text="", fg="#9db1d1", bg="#0b1020",
-                                      font=("Segoe UI", 9), justify="left", wraplength=590)
-        self.runtime_label.pack(anchor="w", padx=9, pady=(3, 8))
+        self._section("БАЗА ЗНАНИЙ")
+        tk.Label(self.form,
+                 text="В Gromix уже встроено 75 тематических объяснений. Можно добавить свои документы — поиск будет выполняться прямо на компьютере.",
+                 fg="#a9bbd8", bg="#0b1020", wraplength=550, justify="left",
+                 font=("Segoe UI", 9)).pack(anchor="w", padx=9, pady=(2, 8))
+        actions = tk.Frame(self.form, bg="#0b1020")
+        actions.pack(fill="x", padx=8, pady=3)
+        tk.Button(actions, text="＋ Добавить документы", command=self.add_documents,
+                  bg="#22385c", fg="white", activebackground="#304d79",
+                  relief="flat", padx=13, pady=10).pack(side="left")
+        tk.Button(actions, text="Открыть папку знаний", command=self.open_knowledge_folder,
+                  bg="#172640", fg="#dce7fb", activebackground="#263b5d",
+                  relief="flat", padx=13, pady=10).pack(side="left", padx=8)
+        self.knowledge_label = tk.Label(self.form, text="", fg="#8fb7ff", bg="#0b1020",
+                                        font=("Segoe UI", 9))
+        self.knowledge_label.pack(anchor="w", padx=9, pady=(3, 8))
 
-        self._section("ПОВЕДЕНИЕ GROMIX")
-        self._choice("mode", "Режим работы", [("Универсальный", "universal"), ("Общение", "chat"), ("Работа", "work")])
-        self._choice("tone", "Характер", [("Дружелюбный", "friendly"), ("Нейтральный", "neutral"),
-                      ("Серьёзный", "serious"), ("Игривый", "playful"),
-                      ("Профессиональный", "professional"), ("Спокойный", "calm")])
-        self._choice("language", "Язык ответов", [("Автоматически", "auto"), ("Русский", "ru"),
-                      ("English", "en"), ("Deutsch", "de"), ("Français", "fr"),
-                      ("Español", "es"), ("Українська", "uk")])
-        self._choice("answer_length", "Длина ответа", [("Короткая", "short"), ("Обычная", "normal"), ("Подробная", "detailed")])
-        self._scale("creativity", "Креативность", 55)
-        self._scale("detail", "Подробность", 60)
-        self._scale("independence", "Самостоятельность", 65)
-        self._check("humor", "Разрешить юмор", True)
-        self._check("memory_enabled", "Сохранять историю диалогов", True)
+        self._section("ОТВЕТЫ")
+        self._choice("answer_detail", "Подробность ответа", [
+            ("Кратко", "short"), ("Обычно", "normal"), ("Подробно", "detailed")
+        ])
+        self._check("memory_enabled", "Сохранять историю диалогов на этом компьютере", True)
 
-        self._section("ПРОИЗВОДИТЕЛЬНОСТЬ")
-        self._number("cpu_threads", "Потоки процессора (CPU)", 2, 1, 32)
-        self._choice("context_size", "Размер контекста", [(str(x), x) for x in (512, 1024, 2048, 4096, 8192)])
+        tk.Label(self.form,
+                 text="Gromix Core 0.1 не использует чужие языковые модели. Сейчас он ищет ответы во встроенной базе и твоих документах. Свободная генерация собственной обученной нейросетью — следующий этап разработки.",
+                 fg="#7387a8", bg="#0b1020", wraplength=550, justify="left",
+                 font=("Segoe UI", 9)).pack(anchor="w", padx=9, pady=(14, 18))
 
-        self.status = tk.StringVar(value="Выбери профиль, настрой параметры и нажми «Сохранить и запустить».")
+        self.status = tk.StringVar(value="Настрой профиль и нажми «Сохранить и запустить».")
         tk.Label(self.root, textvariable=self.status, fg="#a9c0e8", bg="#0b1020",
-                 font=("Segoe UI", 9), wraplength=620, justify="left").pack(fill="x", padx=28, pady=(0, 8))
+                 font=("Segoe UI", 9), wraplength=590, justify="left").pack(fill="x", padx=28, pady=(0, 8))
 
         buttons = tk.Frame(self.root, bg="#0b1020")
         buttons.pack(fill="x", padx=25, pady=(0, 18))
@@ -184,11 +172,13 @@ class GromixSetup:
         tk.Button(buttons, text="Сохранить профиль", command=self.save_profile,
                   bg="#22385c", fg="white", activebackground="#304d79",
                   relief="flat", padx=15, pady=11).pack(side="left", padx=8)
-        self.launch_button = tk.Button(buttons, text="Сохранить и запустить",
-                  command=self.save_and_launch, bg="#3479ff", fg="white",
-                  activebackground="#4b8aff", relief="flat", padx=18, pady=11,
-                  font=("Segoe UI", 10, "bold"))
+        self.launch_button = tk.Button(
+            buttons, text="Сохранить и запустить", command=self.save_and_launch,
+            bg="#3479ff", fg="white", activebackground="#4b8aff",
+            relief="flat", padx=18, pady=11, font=("Segoe UI", 10, "bold")
+        )
         self.launch_button.pack(side="right")
+        self.refresh_knowledge_label()
 
     def _section(self, text: str) -> None:
         tk.Label(self.form, text=text, fg="#6f9de9", bg="#0b1020",
@@ -214,39 +204,11 @@ class GromixSetup:
                              values=[title for title, _value in choices])
         combo.pack(fill="x", pady=(5, 0), ipady=3)
 
-    def _scale(self, key: str, label: str, default: int) -> None:
-        box = tk.Frame(self.form, bg="#0b1020")
-        box.pack(fill="x", padx=8, pady=5)
-        top = tk.Frame(box, bg="#0b1020")
-        top.pack(fill="x")
-        tk.Label(top, text=label, fg="#b8c8e5", bg="#0b1020",
-                 font=("Segoe UI", 10)).pack(side="left")
-        value = tk.StringVar(value=str(default))
-        tk.Label(top, textvariable=value, fg="#8fb7ff", bg="#0b1020",
-                 font=("Segoe UI", 9)).pack(side="right")
-        self.vars[key] = tk.IntVar(value=default)
-        tk.Scale(box, from_=0, to=100, orient="horizontal", variable=self.vars[key],
-                 command=lambda v, var=value: var.set(str(int(float(v)))),
-                 bg="#0b1020", fg="#b8c8e5", troughcolor="#1b2e4d",
-                 highlightthickness=0, activebackground="#4b88ff",
-                 showvalue=False, bd=0).pack(fill="x")
-
     def _check(self, key: str, label: str, default: bool) -> None:
         self.vars[key] = tk.BooleanVar(value=default)
         tk.Checkbutton(self.form, text=label, variable=self.vars[key], bg="#0b1020",
                        fg="#c5d4ed", activebackground="#0b1020", activeforeground="white",
                        selectcolor="#172844", font=("Segoe UI", 10)).pack(anchor="w", padx=8, pady=5)
-
-    def _number(self, key: str, label: str, default: int, low: int, high: int) -> None:
-        box = tk.Frame(self.form, bg="#0b1020")
-        box.pack(fill="x", padx=8, pady=5)
-        tk.Label(box, text=label, fg="#b8c8e5", bg="#0b1020",
-                 font=("Segoe UI", 10)).pack(anchor="w")
-        self.vars[key] = tk.StringVar(value=str(default))
-        spin = tk.Spinbox(box, from_=low, to=high, textvariable=self.vars[key],
-                          bg="#14213a", fg="#edf3ff", insertbackground="white",
-                          buttonbackground="#22385c", relief="flat", width=8)
-        spin.pack(anchor="w", pady=(5, 0), ipady=5)
 
     def _collect(self) -> dict:
         result = load_settings()
@@ -255,54 +217,27 @@ class GromixSetup:
                 value = self.vars[key].get()
                 if key in self.choice_maps:
                     value = self.choice_maps[key].get(str(value), value)
-                if key in {"creativity", "detail", "independence", "cpu_threads", "context_size"}:
-                    value = int(value)
                 result[key] = value
-        result["model_path"] = self.vars["model_path"].get().strip()
         result["assistant_name"] = "Gromix"
         return result
 
-    def _profile_name(self) -> str:
-        name = self.vars["profile_name"].get().strip()
-        if not name:
-            raise ValueError("Укажи название профиля.")
-        if len(name) > 48:
-            raise ValueError("Название профиля должно быть не длиннее 48 символов.")
-        return name
-
     def load_profile(self, name: str) -> None:
-        config = self.profiles["profiles"].get(name, DEFAULTS)
-        config = {**DEFAULTS, **config}
+        config = {**DEFAULTS, **self.profiles["profiles"].get(name, {})}
         self.vars["profile_name"].set(name)
         for key in DEFAULTS:
             if key in self.vars:
-                try:
-                    value = config.get(key, DEFAULTS[key])
-                    if key in self.choice_maps:
-                        value = next((title for title, stored in self.choice_maps[key].items() if stored == value), str(value))
-                    self.vars[key].set(value)
-                except (tk.TclError, TypeError):
-                    pass
-        self.vars["model_path"].set(str(config.get("model_path", DEFAULTS["model_path"])))
+                value = config.get(key, DEFAULTS[key])
+                if key in self.choice_maps:
+                    value = next((title for title, stored in self.choice_maps[key].items() if stored == value), str(value))
+                self.vars[key].set(value)
         self.profile_choice.set(name)
-        self.refresh_runtime_label()
+        self.refresh_knowledge_label()
 
-    def refresh_runtime_label(self) -> None:
-        path = model_file(self._collect()) if "model_path" in self.vars else ROOT / DEFAULTS["model_path"]
-        if path.is_file():
-            self.vars["model_path"].set(str(path))
-        runtime_text = "движок установлен" if runtime_installed() else "движок будет установлен автоматически"
-        model_text = "модель найдена" if path.is_file() else "файл модели пока не найден"
-        self.runtime_label.configure(text=f"Локально: {runtime_text}. GGUF: {model_text}. Интернет нужен только для первой установки движка.")
-
-    def browse_model(self) -> None:
-        selected = filedialog.askopenfilename(
-            title="Выбери локальную ИИ-модель Gromix",
-            filetypes=[("Модели GGUF", "*.gguf"), ("Все файлы", "*.*")]
-        )
-        if selected:
-            self.vars["model_path"].set(selected)
-            self.refresh_runtime_label()
+    def _profile_name(self) -> str:
+        name = self.vars["profile_name"].get().strip()
+        if not name or len(name) > 48:
+            raise ValueError("Название профиля должно содержать от 1 до 48 символов.")
+        return name
 
     def save_profile(self, quiet: bool = False) -> bool:
         try:
@@ -315,7 +250,7 @@ class GromixSetup:
             self.profile_choice.configure(values=list(self.profiles["profiles"]))
             self.profile_choice.set(name)
             self.status.set(f"Профиль «{name}» сохранён.")
-            self.refresh_runtime_label()
+            self.refresh_knowledge_label()
             if not quiet:
                 messagebox.showinfo("Gromix", f"Профиль «{name}» сохранён.")
             return True
@@ -341,59 +276,59 @@ class GromixSetup:
         self.load_profile(next_name)
         self.status.set(f"Профиль «{name}» удалён.")
 
-    def save_and_launch(self) -> None:
-        if self.busy:
+    def add_documents(self) -> None:
+        selected = filedialog.askopenfilenames(
+            title="Добавить локальные материалы в базу Gromix",
+            filetypes=[
+                ("Текстовые материалы", "*.txt *.md *.rst *.csv *.json *.jsonl"),
+                ("Все файлы", "*.*"),
+            ],
+        )
+        if not selected:
             return
-        if not self.save_profile(quiet=True):
-            return
-        config = load_settings()
-        path = model_file(config)
-        if path.is_file() and str(path) != str(Path(config.get("model_path", "")).expanduser().resolve()):
-            self.vars["model_path"].set(str(path))
-            if not self.save_profile(quiet=True):
-                return
-            config = load_settings()
-        if not path.is_file():
-            selected = filedialog.askopenfilename(
-                title="Найди скачанную локальную модель Gromix",
-                filetypes=[("Модели GGUF", "*.gguf"), ("Все файлы", "*.*")]
-            )
-            if not selected:
-                self.status.set("Профиль сохранён. Для ответов нужна локальная модель GGUF.")
-                messagebox.showwarning(
-                    "Модель не выбрана",
-                    "Настройки сохранены. Выбери файл .gguf своей модели Gromix, чтобы приложение могло отвечать."
-                )
-                return
-            self.vars["model_path"].set(selected)
-            if not self.save_profile(quiet=True):
-                return
-            config = load_settings()
-        self.busy = True
-        self.launch_button.configure(state="disabled", text="Подготовка Gromix…")
-        self.status.set("Проверяю модель и подготавливаю локальное подключение…")
-        threading.Thread(target=self._launch_worker, args=(config,), daemon=True).start()
+        KNOWLEDGE.mkdir(parents=True, exist_ok=True)
+        added = 0
+        for raw in selected:
+            source = Path(raw)
+            if source.suffix.lower() not in SUPPORTED_DOCS:
+                continue
+            if not source.is_file() or source.stat().st_size > 5_000_000:
+                continue
+            destination = KNOWLEDGE / source.name
+            index = 2
+            while destination.exists():
+                destination = KNOWLEDGE / f"{source.stem}_{index}{source.suffix}"
+                index += 1
+            try:
+                shutil.copy2(source, destination)
+                added += 1
+            except OSError:
+                continue
+        self.refresh_knowledge_label()
+        self.status.set(f"Добавлено документов: {added}. Они останутся на этом компьютере.")
 
-    def _launch_worker(self, config: dict) -> None:
+    def open_knowledge_folder(self) -> None:
+        KNOWLEDGE.mkdir(parents=True, exist_ok=True)
+        if os.name == "nt":
+            os.startfile(str(KNOWLEDGE))
+        else:
+            webbrowser.open(KNOWLEDGE.as_uri())
+
+    def refresh_knowledge_label(self) -> None:
+        self.knowledge_label.configure(
+            text=f"Встроенная база: 75 тем · Твои документы: {count_local_documents()}"
+        )
+
+    def save_and_launch(self) -> None:
+        if self.busy or not self.save_profile(quiet=True):
+            return
+        self.busy = True
+        self.launch_button.configure(state="disabled", text="Запускаю Gromix…")
+        self.status.set("Запускаю локальный Core и проверяю базу знаний…")
+        threading.Thread(target=self._launch_worker, daemon=True).start()
+
+    def _launch_worker(self) -> None:
         try:
-            if not runtime_installed():
-                self.root.after(0, lambda: self.status.set("Устанавливаю локальный движок…"))
-                script = ROOT / "INSTALL_LOCAL_AI.ps1"
-                if not script.is_file():
-                    raise RuntimeError("Не найден INSTALL_LOCAL_AI.ps1. Обнови файлы Gromix.")
-                powershell = os.environ.get("SystemRoot", r"C:\Windows") + r"\System32\WindowsPowerShell\v1.0\powershell.exe"
-                if not Path(powershell).is_file():
-                    powershell = "powershell.exe"
-                log_path = DATA / "runtime_install.log"
-                DATA.mkdir(parents=True, exist_ok=True)
-                with log_path.open("a", encoding="utf-8") as log:
-                    result = subprocess.run(
-                        [powershell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)],
-                        cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, timeout=900
-                    )
-                if result.returncode != 0 or not runtime_installed():
-                    raise RuntimeError(f"Не удалось установить локальный движок. Журнал: {log_path}")
-            self.root.after(0, lambda: self.status.set("Запускаю локальный сервер…"))
             try:
                 request_json("/api/status", timeout=2)
             except Exception:
@@ -401,21 +336,24 @@ class GromixSetup:
                 log = (DATA / "gromix.log").open("a", encoding="utf-8")
                 flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
                 subprocess.Popen(
-                    [sys.executable, "-m", "gromix.server"], cwd=ROOT,
-                    stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
-                    creationflags=flags
+                    [sys.executable, "-m", "gromix.server"],
+                    cwd=ROOT, stdin=subprocess.DEVNULL,
+                    stdout=log, stderr=subprocess.STDOUT,
+                    creationflags=flags,
                 )
                 log.close()
-                for _ in range(60):
+                for _ in range(40):
                     try:
                         request_json("/api/status", timeout=2)
                         break
                     except Exception:
                         time.sleep(0.5)
                 else:
-                    raise RuntimeError(f"Локальный сервер не запустился. Проверь {DATA / 'gromix.log'}")
-            self.root.after(0, lambda: self.status.set("Подключаю локальную модель…"))
-            request_json("/api/connect", {}, timeout=240)
+                    raise RuntimeError(f"Локальный сервер не запустился. Проверь {DATA / 'gromix.log'}.")
+            self.root.after(0, lambda: self.status.set("Проверяю локальную базу Gromix…"))
+            result = request_json("/api/connect", {}, timeout=20)
+            if not result.get("ok"):
+                raise RuntimeError(result.get("error", "Не удалось подготовить локальную базу."))
             self.root.after(0, self._launch_success)
         except Exception as exc:
             message = str(exc)
@@ -424,17 +362,17 @@ class GromixSetup:
     def _launch_success(self) -> None:
         self.busy = False
         self.launch_button.configure(state="normal", text="Сохранить и запустить")
-        self.status.set("Модель подключена. Открываю Gromix…")
+        self.status.set("Gromix Core готов. Открываю чат…")
         webbrowser.open(URL)
 
     def _launch_failed(self, error: str) -> None:
         self.busy = False
         self.launch_button.configure(state="normal", text="Сохранить и запустить")
-        self.status.set("Gromix не запущен. Профиль при этом сохранён.")
-        messagebox.showerror("Не удалось запустить Gromix", error)
+        self.status.set("Не удалось запустить Gromix. Профиль сохранён.")
+        messagebox.showerror("Gromix", error)
 
 
 if __name__ == "__main__":
-    app = tk.Tk()
-    GromixSetup(app)
-    app.mainloop()
+    window = tk.Tk()
+    GromixSetup(window)
+    window.mainloop()
