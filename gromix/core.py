@@ -281,7 +281,12 @@ def answer(question: str, settings: dict | None = None) -> str:
     top_score, top = ranked[0]
     result = top["answer"].strip()
     source = top.get("source", "Gromix Core")
-    if len(ranked) > 1 and ranked[1][0] >= max(0.9, top_score * 0.62):
+    detail = settings.get("answer_detail", "normal")
+    if detail == "short":
+        first_sentence = re.split(r"(?<=[.!?])\\s+", result, maxsplit=1)
+        if first_sentence:
+            result = first_sentence[0]
+    if detail == "detailed" and len(ranked) > 1 and ranked[1][0] >= max(0.9, top_score * 0.62):
         second = ranked[1][1]
         if second["answer"] != result:
             result += "\n\nДополнительно:\n" + second["answer"].strip()
