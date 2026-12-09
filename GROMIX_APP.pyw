@@ -47,7 +47,15 @@ def write_profiles(data: dict) -> None:
 def model_file(settings: dict) -> Path:
     raw = str(settings.get("model_path", DEFAULTS["model_path"])).strip()
     path = Path(raw).expanduser()
-    return path if path.is_absolute() else (ROOT / path).resolve()
+    path = path if path.is_absolute() else (ROOT / path).resolve()
+    if path.is_file():
+        return path
+    models_dir = ROOT / "models"
+    if models_dir.is_dir():
+        candidates = sorted(models_dir.rglob("*.gguf"), key=lambda item: item.stat().st_size, reverse=True)
+        if candidates:
+            return candidates[0]
+    return path
 
 
 def request_json(path: str, payload: dict | None = None, timeout: float = 3.0) -> dict:
@@ -339,6 +347,11 @@ class GromixSetup:
             return
         config = load_settings()
         path = model_file(config)
+        if path.is_file() and str(path) != str(Path(config.get("model_path", "")).expanduser().resolve()):
+            self.vars["model_path"].set(str(path))
+            if not self.save_profile(quiet=True):
+                return
+            config = load_settings()
         if not path.is_file():
             selected = filedialog.askopenfilename(
                 title="Найди скачанную локальную модель Gromix",
