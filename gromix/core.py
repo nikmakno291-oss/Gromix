@@ -271,8 +271,10 @@ def answer(question: str, settings: dict | None = None) -> str:
     if any(phrase in lowered for phrase in ("что ты умеешь", "твои возможности", "чем можешь помочь")):
         return "Я умею искать определения и объяснения в своей базе, отвечать на часть вопросов по математике, физике, биологии, программированию и информатике, выполнять простые вычисления и искать по добавленным тобой TXT/MD/JSON-документам. Это ранняя версия: свободная генерация длинных ответов собственной нейросетью ещё не реализована."
 
-    # Reuse the last topic for short follow-up questions.
-    if len(_tokens(query)) <= 3:
+    # Reuse the previous topic only for clear follow-up phrases.
+    follow_up_hints = ("а почему", "почему так", "а как", "как это", "а что", "что это",
+                       "а дальше", "что дальше", "и почему", "а если", "а он", "а она")
+    if len(_tokens(query)) <= 5 and any(hint in lowered for hint in follow_up_hints):
         history = read_memory()
         if history:
             previous = str(history[-1].get("user", "")).strip()
