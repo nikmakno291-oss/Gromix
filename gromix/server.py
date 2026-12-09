@@ -11,15 +11,7 @@ from .settings import load_settings, save_settings
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
-RANGES = {
-    "creativity": (0, 100), "detail": (0, 100),
-    "independence": (0, 100), "humor_level": (0, 100),
-}
-ALLOWED = {
-    "mode", "tone", "language", "creativity", "detail", "independence",
-    "humor_level", "humor", "answer_length", "memory_enabled",
-}
-LANGUAGES = {"auto", "ru", "en", "de", "fr", "es", "it", "pt", "tr", "uk", "pl", "zh", "ja", "ko", "ar", "hi"}
+ALLOWED = {"answer_detail", "memory_enabled"}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -103,27 +95,11 @@ class Handler(BaseHTTPRequestHandler):
                 if key not in data:
                     continue
                 value = data[key]
-                if key in RANGES:
-                    try:
-                        low, high = RANGES[key]
-                        value = max(low, min(high, int(value)))
-                    except (TypeError, ValueError):
-                        continue
-                elif key in {"humor", "memory_enabled"}:
+                if key == "memory_enabled":
                     if not isinstance(value, bool):
                         continue
-                elif key == "language" and value not in LANGUAGES:
+                elif key == "answer_detail" and value not in {"short", "normal", "detailed"}:
                     continue
-                elif key == "mode" and value not in {"chat", "work", "universal"}:
-                    continue
-                elif key == "tone" and value not in {"friendly", "neutral", "serious", "playful", "professional", "calm"}:
-                    continue
-                elif key == "answer_length" and value not in {"short", "normal", "detailed"}:
-                    continue
-                elif key == "model_path":
-                    if not isinstance(value, str) or not value.strip():
-                        continue
-                    value = value.strip()[:1000]
                 current[key] = value
             save_settings(current)
             self._json(current)
