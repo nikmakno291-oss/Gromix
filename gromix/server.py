@@ -7,13 +7,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-from .engine import LocalModelError, answer, connect_local_model, local_status
+from .engine import LocalModelError, answer, available_models, connect_local_model, local_status
 from .memory import add_exchange, clear_memory, read_memory
 from .settings import load_settings, save_settings
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
-ALLOWED = {"answer_detail", "memory_enabled"}
+ALLOWED = {"answer_detail", "memory_enabled", "generation_enabled", "model_url", "model_name"}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -48,6 +48,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/settings":
             self._json(load_settings())
+            return
+        if path == "/api/models":
+            self._json(available_models(load_settings()))
             return
         if path == "/api/status":
             self._json(local_status(load_settings()))
@@ -111,6 +114,14 @@ class Handler(BaseHTTPRequestHandler):
                     if not isinstance(value, bool):
                         continue
                 elif key == "answer_detail" and value not in {"short", "normal", "detailed"}:
+                    continue
+                elif key in {"model_url", "model_name"} and not isinstance(value, str):
+                    continue
+                elif key == "model_url" and len(value) > 300:
+                    continue
+                elif key == "model_name" and len(value) > 120:
+                    continue
+                elif key == "generation_enabled" and not isinstance(value, bool):
                     continue
                 current[key] = value
             save_settings(current)
