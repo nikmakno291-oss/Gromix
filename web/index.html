@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090d18"><meta name="description" content="Gromix — персональный локальный AI-помощник.">
-<title>Gromix — Personal AI</title><link rel="stylesheet" href="/styles.css?v=0.2.0">
+<title>Gromix — Personal AI</title><link rel="stylesheet" href="/styles.css?v=0.3.0">
 </head>
 <body>
 <div class="app-shell">
@@ -16,7 +16,7 @@
   <div class="side-note"><span class="status-dot" id="statusDot"></span><span id="connectionLabel">Проверка подключения…</span><small id="connectionDetail">Локальный сервер Gromix</small></div>
 </aside>
 <main class="main">
-  <header class="topbar"><div><span class="eyebrow">ВАШ ПЕРСОНАЛЬНЫЙ ПОМОЩНИК</span><h1>Диалог с Gromix</h1></div><button id="clearVisible" class="settings-button">Очистить экран</button></header>
+  <header class="topbar"><div><span class="eyebrow">ВАШ ПЕРСОНАЛЬНЫЙ ПОМОЩНИК</span><h1>Диалог с Gromix</h1></div><button id="settingsButton" class="settings-button">Настройки ИИ</button></header>
   <section id="chat" class="chat-area" aria-live="polite">
     <div class="welcome"><div class="orb">G</div><h2>Привет! Я Gromix.</h2><p>Твой персональный помощник. С чего начнём?</p>
       <div class="suggestions"><button data-prompt="Что такое искусственный интеллект?">Искусственный интеллект</button><button data-prompt="Как работает закон Ома?">Закон Ома</button><button data-prompt="Что такое Python?">Python</button><button data-prompt="Как найти площадь круга?">Площадь круга</button></div>
@@ -25,5 +25,32 @@
   <form id="chatForm" class="composer"><textarea id="message" rows="1" placeholder="Напиши сообщение Gromix…" required></textarea><button id="send" type="submit" aria-label="Отправить"><span class="send-arrow">↑</span></button><div class="composer-hint">Enter — отправить · Shift+Enter — новая строка</div></form>
 </main>
 </div>
-<script src="/app.js?v=0.2.0"></script>
+<aside id="settingsPanel" class="settings-panel hidden" aria-label="Настройки ИИ">
+  <div class="panel-head"><div><span class="eyebrow">GROMIX</span><h2>Настройки ИИ</h2></div><button id="closeSettings" aria-label="Закрыть">×</button></div>
+  <div class="settings-scroll">
+    <div class="section-title">Генерация ответов</div>
+    <label class="switch-row">Использовать языковую модель <input id="generationEnabled" type="checkbox" checked></label>
+    <label>Адрес Ollama
+      <input id="modelUrl" type="text" value="http://127.0.0.1:11434" placeholder="http://127.0.0.1:11434">
+    </label>
+    <label>Установленная модель
+      <select id="modelName"><option value="">Автовыбор первой модели</option></select>
+    </label>
+    <button id="refreshModels" class="settings-button" type="button">Проверить модели</button>
+    <p id="modelStatus" class="settings-status">Модели ещё не проверялись.</p>
+    <div class="section-title">Ответы и память</div>
+    <label>Длина ответов
+      <select id="answerDetail">
+        <option value="short">Кратко</option>
+        <option value="normal">Обычно</option>
+        <option value="detailed">Подробно</option>
+      </select>
+    </label>
+    <label class="switch-row">Сохранять историю диалога <input id="memoryEnabled" type="checkbox" checked></label>
+    <p class="settings-status">Gromix использует Ollama на компьютере, где запущен сервер. Другие устройства в Wi-Fi отправляют запросы этому компьютеру.</p>
+    <button id="saveSettings" class="save-button" type="button">Сохранить настройки</button>
+    <p id="saveStatus" class="settings-status"></p>
+  </div>
+</aside>
+<script src="/app.js?v=0.3.0"></script>
 </body></html>
