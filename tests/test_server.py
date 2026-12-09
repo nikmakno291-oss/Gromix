@@ -40,8 +40,9 @@ class GromixServerTests(unittest.TestCase):
     def test_index_uses_versioned_assets_and_disables_cache(self) -> None:
         with urlopen(self.base + "/", timeout=3) as response:
             page = response.read().decode("utf-8")
-            self.assertIn("/app.js?v=0.2.0", page)
-            self.assertIn("/styles.css?v=0.2.0", page)
+            self.assertIn("/app.js?v=0.3.0", page)
+            self.assertIn("/styles.css?v=0.3.0", page)
+            self.assertIn("settingsPanel", page)
             self.assertIn("no-store", response.headers.get("Cache-Control", ""))
 
     def test_favicon_is_a_clean_no_content_response(self) -> None:
