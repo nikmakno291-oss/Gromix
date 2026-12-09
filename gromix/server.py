@@ -5,7 +5,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-from .engine import answer, local_status
+from .engine import LocalModelError, answer, connect_local_model, local_status
 from .memory import add_exchange, clear_memory, read_memory
 from .settings import load_settings, save_settings
 
