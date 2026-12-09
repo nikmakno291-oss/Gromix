@@ -14,12 +14,10 @@ WEB = ROOT / "web"
 RANGES = {
     "creativity": (0, 100), "detail": (0, 100),
     "independence": (0, 100), "humor_level": (0, 100),
-    "cpu_threads": (1, 32), "context_size": (512, 8192),
 }
 ALLOWED = {
     "mode", "tone", "language", "creativity", "detail", "independence",
     "humor_level", "humor", "answer_length", "memory_enabled",
-    "model_path", "cpu_threads", "context_size",
 }
 LANGUAGES = {"auto", "ru", "en", "de", "fr", "es", "it", "pt", "tr", "uk", "pl", "zh", "ja", "ko", "ar", "hi"}
 
