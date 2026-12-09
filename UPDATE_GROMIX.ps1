@@ -91,7 +91,7 @@ try {
 
     Write-Host "Creating backup..."
     $BackupItems = @(Get-ChildItem -Path $Root -Force | Where-Object {
-        $_.Name -notin @("backups", ".venv", "venv", "data", "models", "runtime")
+        $_.Name -notin @("backups", ".venv", "venv", "data", "models", "runtime", "knowledge")
     })
     if ($BackupItems.Count -gt 0) {
         Compress-Archive -Path $BackupItems.FullName -DestinationPath $Backup -Force
@@ -101,7 +101,7 @@ try {
     Write-Host "Installing application files..."
     Write-Host "The data, models and runtime folders will be preserved."
     Get-ChildItem -Path $Source.FullName -Force | Where-Object {
-        $_.Name -notin @("data", ".git", ".venv", "venv", "backups", "models", "runtime")
+        $_.Name -notin @("data", ".git", ".venv", "venv", "backups", "models", "runtime", "knowledge")
     } | ForEach-Object {
         Copy-Item -Path $_.FullName -Destination $Root -Recurse -Force
     }
