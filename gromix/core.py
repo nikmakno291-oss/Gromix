@@ -193,6 +193,16 @@ def _score(query: str, records: list[dict[str, str]]) -> list[tuple[float, dict[
     return results
 
 
+def relevant_context(question: str, limit: int = 4) -> str:
+    """Return a compact set of relevant local knowledge snippets for a language model."""
+    ranked = _score(question, _load_records())
+    selected = [item for score, item in ranked if score >= 0.35][:max(1, min(limit, 8))]
+    return "\n\n".join(
+        f"[Источник: {item.get('source', 'Gromix Core')}] {item.get('answer', '').strip()}"
+        for item in selected if item.get("answer")
+    )
+
+
 def _safe_calculation(text: str) -> str | None:
     match = re.fullmatch(r"\s*(?:сколько будет\s+)?([0-9\s().,+*/%\-^]+?)\s*[?=]?\s*", text.lower())
     if not match:
