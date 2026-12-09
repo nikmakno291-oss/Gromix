@@ -94,6 +94,7 @@ class GromixSetup:
         self.root.configure(bg="#0b1020")
         self.profiles = read_profiles()
         self.vars: dict[str, tk.Variable] = {}
+        self.choice_maps: dict[str, dict[str, object]] = {}
         self.busy = False
         self._build()
         self.load_profile(self.profiles["active_profile"])
@@ -201,12 +202,10 @@ class GromixSetup:
         tk.Label(box, text=label, fg="#b8c8e5", bg="#0b1020",
                  font=("Segoe UI", 10)).pack(anchor="w")
         self.vars[key] = tk.StringVar()
+        self.choice_maps[key] = {str(title): value for title, value in choices}
         combo = ttk.Combobox(box, textvariable=self.vars[key], state="readonly",
-                             values=[value for _title, value in choices])
+                             values=[title for title, _value in choices])
         combo.pack(fill="x", pady=(5, 0), ipady=3)
-        combo._gromix_choices = choices  # type: ignore[attr-defined]
-        combo._gromix_label = label  # type: ignore[attr-defined]
-        combo.bind("<FocusIn>", lambda _e, c=combo: c.configure(values=[v for _t, v in c._gromix_choices]))
 
     def _scale(self, key: str, label: str, default: int) -> None:
         box = tk.Frame(self.form, bg="#0b1020")
@@ -247,6 +246,8 @@ class GromixSetup:
         for key in DEFAULTS:
             if key in self.vars:
                 value = self.vars[key].get()
+                if key in self.choice_maps:
+                    value = self.choice_maps[key].get(str(value), value)
                 if key in {"creativity", "detail", "independence", "cpu_threads", "context_size"}:
                     value = int(value)
                 result[key] = value
@@ -269,7 +270,10 @@ class GromixSetup:
         for key in DEFAULTS:
             if key in self.vars:
                 try:
-                    self.vars[key].set(config.get(key, DEFAULTS[key]))
+                    value = config.get(key, DEFAULTS[key])
+                    if key in self.choice_maps:
+                        value = next((title for title, stored in self.choice_maps[key].items() if stored == value), str(value))
+                    self.vars[key].set(value)
                 except (tk.TclError, TypeError):
                     pass
         self.vars["model_path"].set(str(config.get("model_path", DEFAULTS["model_path"])))
