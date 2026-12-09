@@ -1,23 +1,29 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d18"><title>Gromix — AI workspace</title><link rel="stylesheet" href="/styles.css"></head>
-<body><div class="app-shell"><aside class="sidebar"><div class="brand"><div class="brand-mark">G</div><div><strong>Gromix</strong><small>PERSONAL AI</small></div></div>
-<button class="new-chat" id="clearChat"><span>＋</span><span data-i18n="newChat">Новый диалог</span></button><div class="side-label" data-i18n="workspace">ПРОСТРАНСТВО</div>
-<button class="side-item active" id="chatNav"><span>▤</span><span data-i18n="chat">Чат</span></button><button class="side-item" id="settingsNav"><span>⚙</span><span data-i18n="settings">Настройки ИИ</span></button>
-<div class="side-note"><span class="status-dot"></span><span data-i18n="localStatus">Локальный режим</span><small data-i18n="privateDevice">Работает на этом компьютере</small></div></aside>
-<main class="main"><header class="topbar"><div><span class="eyebrow" data-i18n="eyebrow">ВАШ ПЕРСОНАЛЬНЫЙ ПОМОЩНИК</span><h1 data-i18n="dialogTitle">Диалог с Gromix</h1></div><button id="settingsToggle" class="settings-button" data-i18n="settings">Настройки ИИ</button></header>
-<section id="chat" class="chat-area"><div class="welcome"><div class="orb">G</div><h2 data-i18n="welcomeTitle">Привет! Я Gromix.</h2><p data-i18n="welcomeText">Настрой мой характер и начни диалог.</p><div class="suggestions"><button data-prompt="Расскажи, что ты умеешь" data-i18n="suggestOne">Что ты умеешь?</button><button data-prompt="Помоги составить план проекта" data-i18n="suggestTwo">Помоги с проектом</button></div></div></section>
-<form id="chatForm" class="composer"><textarea id="message" rows="1" data-i18n-placeholder="inputPlaceholder" placeholder="Напиши сообщение Gromix..." required></textarea><button id="send" type="submit" aria-label="Send"><span class="send-arrow">↑</span></button><div class="composer-hint" data-i18n="inputHint">Enter — отправить · Shift+Enter — новая строка</div></form></main>
-<aside id="settingsPanel" class="settings-panel hidden"><div class="panel-head"><div><span class="eyebrow">GROMIX CONTROL</span><h2 data-i18n="settingsTitle">Настройки ИИ</h2></div><button id="closeSettings" aria-label="Close">×</button></div><div class="settings-scroll">
-<label><span data-i18n="interfaceLanguage">Язык интерфейса</span><select id="ui_language"><option value="ru">Русский</option><option value="en">English</option><option value="de">Deutsch</option></select></label>
-<label><span data-i18n="responseLanguage">Язык ответов ИИ</span><select id="language"><option value="auto" data-i18n="autoLanguage">Автоматически по сообщению</option><option value="ru">Русский</option><option value="en">English</option><option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option><option value="it">Italiano</option><option value="pt">Português</option><option value="tr">Türkçe</option><option value="uk">Українська</option><option value="pl">Polski</option><option value="zh">中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="ar">العربية</option><option value="hi">हिन्दी</option></select></label>
-<div class="section-title" data-i18n="personality">Характер и поведение</div><label><span data-i18n="mode">Режим работы</span><select id="mode"><option value="universal" data-i18n="universal">Универсальный</option><option value="chat" data-i18n="chatMode">Общение</option><option value="work" data-i18n="workMode">Работа</option></select></label>
-<label><span data-i18n="tone">Характер</span><select id="tone"><option value="friendly" data-i18n="friendly">Дружелюбный</option><option value="neutral" data-i18n="neutral">Нейтральный</option><option value="serious" data-i18n="serious">Серьёзный</option><option value="playful" data-i18n="playful">Игривый</option><option value="professional" data-i18n="professional">Профессиональный</option><option value="calm" data-i18n="calm">Спокойный</option></select></label>
-<div class="section-title" data-i18n="fineTuning">Точная настройка</div>
-<div class="range-setting"><div><label for="creativity" data-i18n="creativity">Креативность</label><output id="creativityValue">55</output></div><input id="creativity" type="range" min="0" max="100" value="55"><small data-i18n="creativityHint">От строгой логики до необычных идей</small></div>
-<div class="range-setting"><div><label for="detail" data-i18n="detail">Подробность</label><output id="detailValue">60</output></div><input id="detail" type="range" min="0" max="100" value="60"><small data-i18n="detailHint">Краткие ответы или подробные объяснения</small></div>
-<div class="range-setting"><div><label for="independence" data-i18n="independence">Самостоятельность</label><output id="independenceValue">65</output></div><input id="independence" type="range" min="0" max="100" value="65"><small data-i18n="independenceHint">Насколько активно предлагать следующие шаги</small></div>
-<div class="range-setting"><div><label for="humor_level" data-i18n="humorLevel">Юмор</label><output id="humor_levelValue">25</output></div><input id="humor_level" type="range" min="0" max="100" value="25"><small data-i18n="humorHint">От строго делового до лёгкого юмора</small></div>
-<label><span data-i18n="answerLength">Базовая длина ответа</span><select id="answer_length"><option value="short" data-i18n="short">Короткая</option><option value="normal" data-i18n="normal">Обычная</option><option value="detailed" data-i18n="long">Развёрнутая</option></select></label>
-<div class="switch-row"><span data-i18n="useHumor">Разрешить юмор</span><input id="humor" type="checkbox" checked></div><div class="section-title" data-i18n="memory">Память</div><div class="switch-row"><span data-i18n="localMemory">Локальная память диалогов</span><input id="memory_enabled" type="checkbox" checked></div>
-<div class="section-title" data-i18n="model">Локальная ИИ-модель</div><p class="model-note" data-i18n="localModelNote">Gromix запускает модель на этом компьютере. Удалённые API и внешние ИИ-серверы не используются.</p><label><span data-i18n="modelPath">Путь к файлу модели GGUF</span><input id="model_path" type="text" placeholder="models/gromix-own-model.gguf"></label><label><span data-i18n="cpuThreads">Потоки процессора</span><input id="cpu_threads" type="number" min="1" max="32" value="2"></label><label><span data-i18n="contextSize">Размер контекста</span><select id="context_size"><option value="512">512 — минимум памяти</option><option value="1024">1024</option><option value="2048" selected>2048 — стандарт</option><option value="4096">4096</option><option value="8192">8192 — больше памяти</option></select></label><p id="modelStatus" class="settings-status" aria-live="polite">Проверка локальной модели…</p><p class="model-note" data-i18n="modelInstallHint">Если модель и движок ещё не установлены, закрой Gromix и запусти INSTALL_LOCAL_AI.bat. Для первой загрузки понадобится интернет.</p>
-<button id="saveSettings" class="save-button" data-i18n="save">Сохранить настройки</button><p id="settingsStatus" class="settings-status" aria-live="polite"></p></div></aside></div><script src="/app.js"></script></body></html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d18"><meta name="description" content="Gromix — персональный локальный AI-помощник.">
+<title>Gromix — Personal AI</title><link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="app-shell">
+<aside class="sidebar">
+  <div class="brand"><div class="brand-mark">G</div><div><strong>Gromix</strong><small>PERSONAL AI</small></div></div>
+  <button class="new-chat" id="clearChat"><span>＋</span><span>Новый диалог</span></button>
+  <div class="side-label">ПРОСТРАНСТВО</div>
+  <button class="side-item active" id="chatNav"><span>▤</span><span>Чат</span></button>
+  <button class="side-item" id="exportChat"><span>⇩</span><span>Экспорт диалога</span></button>
+  <div class="side-note"><span class="status-dot" id="statusDot"></span><span id="connectionLabel">Проверка подключения…</span><small id="connectionDetail">Локальный сервер Gromix</small></div>
+</aside>
+<main class="main">
+  <header class="topbar"><div><span class="eyebrow">ВАШ ПЕРСОНАЛЬНЫЙ ПОМОЩНИК</span><h1>Диалог с Gromix</h1></div><button id="clearVisible" class="settings-button">Очистить экран</button></header>
+  <section id="chat" class="chat-area" aria-live="polite">
+    <div class="welcome"><div class="orb">G</div><h2>Привет! Я Gromix.</h2><p>Твой персональный помощник. С чего начнём?</p>
+      <div class="suggestions"><button data-prompt="Расскажи, что ты умеешь">Что ты умеешь?</button><button data-prompt="Помоги составить план проекта">Помоги с проектом</button><button data-prompt="Объясни сложную тему простыми словами">Объясни тему</button><button data-prompt="Предложи пять интересных идей для нового проекта">Найди идеи</button></div>
+    </div>
+  </section>
+  <form id="chatForm" class="composer"><textarea id="message" rows="1" placeholder="Напиши сообщение Gromix…" required></textarea><button id="send" type="submit" aria-label="Отправить"><span class="send-arrow">↑</span></button><div class="composer-hint">Enter — отправить · Shift+Enter — новая строка</div></form>
+</main>
+</div>
+<script src="/app.js"></script>
+</body></html>
