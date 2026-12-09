@@ -10,8 +10,6 @@ DEFAULTS = {
     "answer_detail": "normal",
     "memory_enabled": True,
     "generation_enabled": True,
-    "model_url": "http://127.0.0.1:11434",
-    "model_name": "",
 }
 
 
@@ -31,12 +29,9 @@ def load_settings() -> dict:
                 result[key] = value
     if result.get("answer_detail") not in {"short", "normal", "detailed"}:
         result["answer_detail"] = DEFAULTS["answer_detail"]
-    if not isinstance(result.get("memory_enabled"), bool):
-        result["memory_enabled"] = DEFAULTS["memory_enabled"]
-    if not isinstance(result.get("generation_enabled"), bool):
-        result["generation_enabled"] = DEFAULTS["generation_enabled"]
-    result["model_url"] = str(result.get("model_url", DEFAULTS["model_url"]))[:300]
-    result["model_name"] = str(result.get("model_name", ""))[:120]
+    for key in ("memory_enabled", "generation_enabled"):
+        if not isinstance(result.get(key), bool):
+            result[key] = DEFAULTS[key]
     return result
 
 
