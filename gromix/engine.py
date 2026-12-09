@@ -33,11 +33,12 @@ def answer(message: str, settings: dict) -> str:
     if settings.get("generation_enabled", True):
         context = relevant_context(message, limit=4)
         from .memory import read_memory
-        generated, error = generate(message, settings, context, read_memory())
+        history = read_memory() if settings.get("memory_enabled", True) else []
+        generated, error = generate(message, settings, context, history)
         if generated:
             return generated
         local = core_answer(message, settings)
-        if "не нашёл надёжный ответ" not in local:
+        if "пока нет подходящего материала" not in local:
             return local + "\n\n— Ответ сформирован локальным ядром знаний: генеративная модель сейчас недоступна."
         return (
             "Я пока не могу сгенерировать ответ: " + (error or "локальная модель недоступна") +
