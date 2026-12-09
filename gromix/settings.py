@@ -7,19 +7,8 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 SETTINGS_FILE = DATA_DIR / "settings.json"
 DEFAULTS = {
     "assistant_name": "Gromix",
-    "mode": "universal",
-    "tone": "friendly",
-    "language": "auto",
-    "creativity": 55,
-    "detail": 60,
-    "independence": 65,
-    "humor_level": 25,
-    "answer_length": "normal",
-    "humor": True,
+    "answer_detail": "normal",
     "memory_enabled": True,
-    "model_path": "models/gromix-own-model.gguf",
-    "cpu_threads": 2,
-    "context_size": 2048,
 }
 
 
@@ -37,9 +26,10 @@ def load_settings() -> dict:
         for key, value in stored.items():
             if key in DEFAULTS:
                 result[key] = value
-    # Do not reuse the legacy default path: it may contain the previously bundled third-party model.
-    if result.get("model_path") == "models/gromix-model.gguf":
-        result["model_path"] = DEFAULTS["model_path"]
+    if result.get("answer_detail") not in {"short", "normal", "detailed"}:
+        result["answer_detail"] = DEFAULTS["answer_detail"]
+    if not isinstance(result.get("memory_enabled"), bool):
+        result["memory_enabled"] = DEFAULTS["memory_enabled"]
     return result
 
 
