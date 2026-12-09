@@ -35,13 +35,13 @@ class GromixServerTests(unittest.TestCase):
         with urlopen(self.base + "/api/status", timeout=5) as response:
             data = json.loads(response.read().decode("utf-8"))
             self.assertTrue(data["ready"])
-            self.assertEqual(data["mode"], "local-core")
+            self.assertEqual(data["generation"], "gromix-native")
 
     def test_index_uses_versioned_assets_and_disables_cache(self) -> None:
         with urlopen(self.base + "/", timeout=3) as response:
             page = response.read().decode("utf-8")
-            self.assertIn("/app.js?v=0.3.0", page)
-            self.assertIn("/styles.css?v=0.3.0", page)
+            self.assertIn("/app.js?v=0.4.0", page)
+            self.assertIn("/styles.css?v=0.4.0", page)
             self.assertIn("settingsPanel", page)
             self.assertIn("no-store", response.headers.get("Cache-Control", ""))
 
