@@ -10,16 +10,14 @@ jobs:
   python-and-web:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-        with:
-          ref: main
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - name: Compile Python sources
+      - name: Download source archive
         run: |
+          curl --fail --location --retry 3 --retry-delay 2 "https://api.github.com/repos/nikmakno291-oss/Gromix/zipball/main" --output gromix.zip
+          mkdir source
+          unzip -q gromix.zip -d source
+          ROOT="$(find source -type f -name GROMIX_APP.pyw -printf '%h\n' | head -n 1)"
+          test -n "$ROOT"
+          cd "$ROOT"
           python - <<'PY'
           from pathlib import Path
           import py_compile
@@ -29,22 +27,26 @@ jobs:
               py_compile.compile(str(file), doraise=True)
               print(f"OK: {file}")
           PY
-      - name: Check browser JavaScript
-        run: node --check web/app.js
+          node --check web/app.js
 
   powershell:
     runs-on: windows-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-      - name: Parse PowerShell scripts
+      - name: Download source archive
         shell: pwsh
         run: |
-          $files = @("INSTALL_LOCAL_AI.ps1", "UPDATE_GROMIX.ps1")
-          foreach ($file in $files) {
+          $archive = Join-Path $env:RUNNER_TEMP "gromix.zip"
+          $extract = Join-Path $env:RUNNER_TEMP "gromix-source"
+          Invoke-WebRequest -Uri "https://api.github.com/repos/nikmakno291-oss/Gromix/zipball/main" -Headers @{ "User-Agent" = "Gromix-Validation" } -OutFile $archive
+          Expand-Archive -Path $archive -DestinationPath $extract -Force
+          $app = Get-ChildItem -Path $extract -Filter "GROMIX_APP.pyw" -Recurse -File | Select-Object -First 1
+          if (-not $app) { throw "GROMIX_APP.pyw was not found in the source archive." }
+          $root = $app.Directory.FullName
+          foreach ($file in @("INSTALL_LOCAL_AI.ps1", "UPDATE_GROMIX.ps1")) {
+            $path = Join-Path $root $file
             $tokens = $null
             $errors = $null
-            [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD $file), [ref]$tokens, [ref]$errors) | Out-Null
+            [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$tokens, [ref]$errors) | Out-Null
             if ($errors.Count -gt 0) {
               $errors | ForEach-Object { Write-Error $_.Message }
               exit 1
