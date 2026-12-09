@@ -30,7 +30,11 @@ _MODEL_PATH: str | None = None
 _MODEL_LOCK = threading.Lock()
 
 
-class LocalModelError(RuntimeError):\n    """Raised when the local model cannot be started or reached."""\n\n\ndef _resolve_model_path(settings: dict) -> Path:
+class LocalModelError(RuntimeError):
+    """Raised when the local model cannot be started or reached."""
+
+
+def _resolve_model_path(settings: dict) -> Path:
     raw = str(settings.get("model_path", "models/gromix-own-model.gguf")).strip()
     path = Path(raw).expanduser()
     return path if path.is_absolute() else (ROOT / path).resolve()
@@ -139,10 +143,15 @@ def _ensure_local_model(settings: dict) -> tuple[bool, str]:
     return False, "Модель загружается слишком долго. Проверь data/local_model.log."
 
 
+def connect_local_model(settings: dict) -> tuple[bool, str]:
+    """Start the local GGUF server and wait until its health endpoint responds."""
+    return _ensure_local_model(settings)
+
+
 def answer(message: str, settings: dict) -> str:
     ready, problem = _ensure_local_model(settings)
     if not ready:
-        return problem
+        raise LocalModelError(problem)
 
     history = read_memory()[-8:] if settings.get("memory_enabled", True) else []
     language = LANGUAGES.get(settings.get("language", "auto"), "языке пользователя")
