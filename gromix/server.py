@@ -155,14 +155,14 @@ def get_lan_ip() -> str | None:
 def main():
     lan_ip = get_lan_ip()
     print("Gromix Core 0.2.0 запущен.")
-    print("На этом ПК: http://127.0.0.1:8765")
+    print("На этом ПК: http://127.0.0.1:8766")
     if lan_ip:
-        print(f"По Wi-Fi на других устройствах: http://{lan_ip}:8765")
+        print(f"По Wi-Fi на других устройствах: http://{lan_ip}:8766")
     else:
         print("Не удалось определить IPv4. Проверь подключение Wi-Fi командой ipconfig.")
-    print("Сервер принимает подключения на всех сетевых интерфейсах (0.0.0.0:8765).")
-    print("Если другие устройства не открывают страницу, разреши входящие подключения TCP 8765 только для частной сети Windows.")
-    httpd = ThreadingHTTPServer(("0.0.0.0", 8765), Handler)
+    print("Сервер принимает подключения на всех сетевых интерфейсах (0.0.0.0:8766).")
+    print("Если другие устройства не открывают страницу, разреши входящие подключения TCP 8766 только для частной сети Windows.")
+    httpd = ThreadingHTTPServer(("0.0.0.0", 8766), Handler)
     httpd.daemon_threads = True
     httpd.serve_forever()
 
