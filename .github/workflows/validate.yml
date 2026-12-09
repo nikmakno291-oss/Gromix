@@ -38,7 +38,7 @@ jobs:
         run: |
           $archive = Join-Path $env:RUNNER_TEMP "gromix.zip"
           $extract = Join-Path $env:RUNNER_TEMP "gromix-source"
-          Invoke-WebRequest -Uri "https://api.github.com/repos/nikmakno291-oss/Gromix/zipball/main" -Headers @{ "User-Agent" = "Gromix-Validation" } -OutFile $archive
+          Invoke-WebRequest -Uri "https://api.github.com/repos/nikmakno291-oss/Gromix/zipball/$env:GITHUB_SHA" -Headers @{ "User-Agent" = "Gromix-Validation" } -OutFile $archive
           Expand-Archive -Path $archive -DestinationPath $extract -Force
           $app = Get-ChildItem -Path $extract -Filter "GROMIX_APP.pyw" -Recurse -File | Select-Object -First 1
           if (-not $app) { throw "GROMIX_APP.pyw was not found in the source archive." }
