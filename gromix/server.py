@@ -7,13 +7,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-from .engine import LocalModelError, answer, available_models, connect_local_model, local_status
+from .engine import LocalModelError, answer, local_status, train_native_model
 from .memory import add_exchange, clear_memory, read_memory
 from .settings import load_settings, save_settings
 
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
-ALLOWED = {"answer_detail", "memory_enabled", "generation_enabled", "model_url", "model_name"}
+ALLOWED = {"answer_detail", "memory_enabled", "generation_enabled"}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -39,7 +39,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlparse(self.path).path
         if path == "/api/health":
-            self._json({"ok": True, "service": "Gromix", "version": "0.2.0"})
+            self._json({"ok": True, "service": "Gromix", "version": "0.4.0"})
             return
         if path == "/favicon.ico":
             self.send_response(204)
@@ -48,9 +48,6 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/settings":
             self._json(load_settings())
-            return
-        if path == "/api/models":
-            self._json(available_models(load_settings()))
             return
         if path == "/api/status":
             self._json(local_status(load_settings()))
@@ -81,13 +78,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         path = urlparse(self.path).path
         data = self._body()
-        if path == "/api/connect":
-            settings = load_settings()
-            ok, problem = connect_local_model(settings)
-            if not ok:
-                self._json({"ok": False, "error": problem}, 503)
-                return
-            self._json({"ok": True, "status": local_status(settings)})
+        if path == "/api/train":
+            try:
+                result = train_native_model()
+                self._json({"ok": True, "training": result, "status": local_status(load_settings())})
+            except (OSError, ValueError) as exc:
+                self._json({"ok": False, "error": f"Не удалось обучить модель Gromix: {exc}"}, 500)
             return
         if path == "/api/chat":
             message = str(data.get("message", "")).strip()[:4000]
@@ -110,20 +106,10 @@ class Handler(BaseHTTPRequestHandler):
                 if key not in data:
                     continue
                 value = data[key]
-                if key == "memory_enabled":
-                    if not isinstance(value, bool):
-                        continue
-                elif key == "answer_detail" and value not in {"short", "normal", "detailed"}:
-                    continue
-                elif key in {"model_url", "model_name"} and not isinstance(value, str):
-                    continue
-                elif key == "model_url" and len(value) > 300:
-                    continue
-                elif key == "model_name" and len(value) > 120:
-                    continue
-                elif key == "generation_enabled" and not isinstance(value, bool):
-                    continue
-                current[key] = value
+                if key in {"memory_enabled", "generation_enabled"} and isinstance(value, bool):
+                    current[key] = value
+                elif key == "answer_detail" and value in {"short", "normal", "detailed"}:
+                    current[key] = value
             save_settings(current)
             self._json(current)
             return
@@ -138,7 +124,6 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def get_lan_ip() -> str | None:
-    # Ask Windows which interface it would use for an outbound IPv4 route.
     probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
         probe.connect(("192.0.2.1", 80))
@@ -150,8 +135,6 @@ def get_lan_ip() -> str | None:
         pass
     finally:
         probe.close()
-
-    # Fallback for machines without a default route.
     try:
         for item in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
             address = item[4][0]
@@ -165,14 +148,13 @@ def get_lan_ip() -> str | None:
 
 def main():
     lan_ip = get_lan_ip()
-    print("Gromix Core 0.2.0 запущен.")
+    print("Gromix Native Engine 0.4.0 запущен.")
     print("На этом ПК: http://127.0.0.1:8766")
     if lan_ip:
         print(f"По Wi-Fi на других устройствах: http://{lan_ip}:8766")
     else:
         print("Не удалось определить IPv4. Проверь подключение Wi-Fi командой ipconfig.")
     print("Сервер принимает подключения на всех сетевых интерфейсах (0.0.0.0:8766).")
-    print("Если другие устройства не открывают страницу, разреши входящие подключения TCP 8766 только для частной сети Windows.")
     httpd = ThreadingHTTPServer(("0.0.0.0", 8766), Handler)
     httpd.daemon_threads = True
     httpd.serve_forever()
