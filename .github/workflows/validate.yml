@@ -15,14 +15,14 @@ jobs:
           curl --fail --location --retry 3 --retry-delay 2 "https://api.github.com/repos/nikmakno291-oss/Gromix/zipball/${GITHUB_SHA}" --output gromix.zip
           mkdir source
           unzip -q gromix.zip -d source
-          ROOT="$(find source -type f -name GROMIX_APP.pyw -printf '%h\n' | head -n 1)"
+          ROOT="$(find source -type f -name START_GROMIX.bat -printf '%h\n' | head -n 1)"
           test -n "$ROOT"
           cd "$ROOT"
           python - <<'PY'
           from pathlib import Path
           import py_compile
 
-          files = [Path("GROMIX_APP.pyw"), *Path("gromix").glob("*.py")]
+          files = list(Path("gromix").glob("*.py"))
           for file in files:
               py_compile.compile(str(file), doraise=True)
               print(f"OK: {file}")
@@ -40,8 +40,8 @@ jobs:
           $extract = Join-Path $env:RUNNER_TEMP "gromix-source"
           Invoke-WebRequest -Uri "https://api.github.com/repos/nikmakno291-oss/Gromix/zipball/$env:GITHUB_SHA" -Headers @{ "User-Agent" = "Gromix-Validation" } -OutFile $archive
           Expand-Archive -Path $archive -DestinationPath $extract -Force
-          $app = Get-ChildItem -Path $extract -Filter "GROMIX_APP.pyw" -Recurse -File | Select-Object -First 1
-          if (-not $app) { throw "GROMIX_APP.pyw was not found in the source archive." }
+          $app = Get-ChildItem -Path $extract -Filter "START_GROMIX.bat" -Recurse -File | Select-Object -First 1
+          if (-not $app) { throw "START_GROMIX.bat was not found in the source archive." }
           $root = $app.Directory.FullName
           foreach ($file in @("INSTALL_LOCAL_AI.ps1", "UPDATE_GROMIX.ps1")) {
             $path = Join-Path $root $file
