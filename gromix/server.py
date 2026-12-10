@@ -43,7 +43,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlparse(self.path).path
         if path == "/api/health":
-            self._json({"ok": True, "service": "Gromix", "version": "0.5.0"})
+            self._json({"ok": True, "service": "Gromix", "version": "0.5.1"})
             return
         if path == "/favicon.ico":
             self.send_response(204)
@@ -189,7 +189,7 @@ def get_lan_ip() -> str | None:
 
 def main():
     lan_ip = get_lan_ip()
-    print("Gromix Native Engine 0.5.0 запущен.")
+    print("Gromix Native Engine 0.5.1 запущен.")
     print("На этом ПК: http://127.0.0.1:8766")
     if lan_ip:
         print(f"По Wi-Fi на других устройствах: http://{lan_ip}:8766")
