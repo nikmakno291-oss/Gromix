@@ -55,7 +55,11 @@ class GromixConsole:
     def start(self) -> None:
         current = request_health()
         if current:
-            print(f"Gromix уже запущен (версия {current.get('version', 'неизвестна')}).")
+            version = current.get("version", "неизвестна")
+            if version != EXPECTED_VERSION:
+                print(f"Уже работает старая версия Gromix ({version}). Закрой старый процесс и обнови проект.")
+                return
+            print(f"Gromix уже запущен (версия {version}).")
             self.show_addresses()
             return
         DATA.mkdir(parents=True, exist_ok=True)
@@ -133,8 +137,8 @@ class GromixConsole:
         print("Открываю веб-чат в браузере.")
 
     def update(self) -> None:
-        if self.process is not None and self.process.poll() is None:
-            print("Перед обновлением останови сервер (пункт 2).")
+        if (self.process is not None and self.process.poll() is None) or request_health():
+            print("Перед обновлением останови Gromix (пункт 2).")
             return
         script = ROOT / "UPDATE_GROMIX.ps1"
         if not script.is_file():
