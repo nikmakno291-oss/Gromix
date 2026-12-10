@@ -97,6 +97,15 @@ class GromixServerTests(unittest.TestCase):
         with self.assertRaises(Exception):
             urlopen(request, timeout=3)
 
+    def test_word_dictionaries_and_loader_are_present(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        russian = (root / "gromix" / "dictionaries" / "russian_words.txt").read_text(encoding="utf-8").split()
+        english = (root / "gromix" / "dictionaries" / "english_words.txt").read_text(encoding="utf-8").split()
+        self.assertGreaterEqual(len(russian), 250)
+        self.assertGreaterEqual(len(english), 300)
+        self.assertTrue((root / "LOAD_WORDS.bat").is_file())
+        self.assertTrue((root / "LOAD_WORDS.ps1").is_file())
+
     def test_favicon_is_a_clean_no_content_response(self) -> None:
         with urlopen(self.base + "/favicon.ico", timeout=3) as response:
             self.assertEqual(response.status, 204)
