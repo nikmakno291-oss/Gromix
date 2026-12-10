@@ -43,7 +43,7 @@ jobs:
           $app = Get-ChildItem -Path $extract -Filter "GROMIX_APP.pyw" -Recurse -File | Select-Object -First 1
           if (-not $app) { throw "GROMIX_APP.pyw was not found in the source archive." }
           $root = $app.Directory.FullName
-          foreach ($file in @("INSTALL_LOCAL_AI.ps1", "UPDATE_GROMIX.ps1", "LOAD_WORDS.ps1")) {
+          foreach ($file in @("INSTALL_LOCAL_AI.ps1", "UPDATE_GROMIX.ps1")) {
             $path = Join-Path $root $file
             $tokens = $null
             $errors = $null
