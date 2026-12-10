@@ -17,6 +17,11 @@ $Files = @("russian_words.txt", "english_words.txt")
 foreach ($Name in $Files) {
     $Path = Join-Path $DictionaryDir $Name
     if (-not (Test-Path $Path)) { throw "Dictionary file not found: $Path" }
+    $Stored = Join-Path $Root ("knowledge\\user_uploads\\" + $Name)
+    if (Test-Path $Stored) {
+        Write-Host ("Already in knowledge base: {0} (skipped)" -f $Name) -ForegroundColor Yellow
+        continue
+    }
     $Content = [System.IO.File]::ReadAllText($Path, [System.Text.Encoding]::UTF8)
     if ([string]::IsNullOrWhiteSpace($Content)) { throw "Dictionary is empty: $Name" }
 
