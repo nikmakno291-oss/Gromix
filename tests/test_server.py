@@ -33,7 +33,7 @@ class GromixServerTests(unittest.TestCase):
             self.assertEqual(response.status, 200)
             self.assertTrue(data["ok"])
             self.assertEqual(data["service"], "Gromix")
-            self.assertEqual(data["version"], "0.5.1")
+            self.assertEqual(data["version"], "0.5.2")
 
     def test_status_endpoint_returns_local_core(self) -> None:
         with urlopen(self.base + "/api/status", timeout=5) as response:
@@ -48,7 +48,6 @@ class GromixServerTests(unittest.TestCase):
             self.assertIn("/styles.css?v=0.5.1", page)
             self.assertNotIn("knowledgeFiles", page)
             self.assertNotIn("uploadKnowledge", page)
-            self.assertIn("LOAD_WORDS.bat", page)
             self.assertIn("no-store", response.headers.get("Cache-Control", ""))
 
     def test_upload_file_becomes_searchable_knowledge(self) -> None:
@@ -97,14 +96,21 @@ class GromixServerTests(unittest.TestCase):
         with self.assertRaises(Exception):
             urlopen(request, timeout=3)
 
-    def test_word_dictionaries_and_loader_are_present(self) -> None:
-        root = Path(__file__).resolve().parents[1]
-        russian = (root / "knowledge" / "dictionaries" / "russian_words.txt").read_text(encoding="utf-8").split()
-        english = (root / "gromix" / "dictionaries" / "english_words.txt").read_text(encoding="utf-8").split()
-        self.assertGreaterEqual(len(russian), 250)
-        self.assertGreaterEqual(len(english), 300)
-        self.assertTrue((root / "LOAD_WORDS.bat").is_file())
-        self.assertTrue((root / "LOAD_WORDS.ps1").is_file())
+    def test_bundled_dictionaries_install_automatically_and_preserve_user_files(self) -> None:
+        from gromix.builtin_data import sync_builtin_dictionaries
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            custom = root / "custom-notes.txt"
+            custom.write_text("Мой личный документ должен остаться нетронутым.", encoding="utf-8")
+            first = sync_builtin_dictionaries(root)
+            managed = root / "dictionaries" / "gromix_builtin"
+            self.assertEqual(len(first["installed"]), 2)
+            self.assertGreater(len((managed / "russian_words.txt").read_text(encoding="utf-8").split()), 250)
+            self.assertGreater(len((managed / "english_words.txt").read_text(encoding="utf-8").split()), 300)
+            second = sync_builtin_dictionaries(root)
+            self.assertEqual(second["installed"], [])
+            self.assertEqual(len(second["unchanged"]), 2)
+            self.assertEqual(custom.read_text(encoding="utf-8"), "Мой личный документ должен остаться нетронутым.")
 
     def test_favicon_is_a_clean_no_content_response(self) -> None:
         with urlopen(self.base + "/favicon.ico", timeout=3) as response:
