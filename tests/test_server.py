@@ -33,7 +33,7 @@ class GromixServerTests(unittest.TestCase):
             self.assertEqual(response.status, 200)
             self.assertTrue(data["ok"])
             self.assertEqual(data["service"], "Gromix")
-            self.assertEqual(data["version"], "0.5.2")
+            self.assertEqual(data["version"], "0.5.3")
 
     def test_status_endpoint_returns_local_core(self) -> None:
         with urlopen(self.base + "/api/status", timeout=5) as response:
