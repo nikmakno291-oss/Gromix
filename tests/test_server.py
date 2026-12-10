@@ -44,8 +44,8 @@ class GromixServerTests(unittest.TestCase):
     def test_index_uses_versioned_assets_and_disables_cache(self) -> None:
         with urlopen(self.base + "/", timeout=3) as response:
             page = response.read().decode("utf-8")
-            self.assertIn("/app.js?v=0.5.1", page)
-            self.assertIn("/styles.css?v=0.5.1", page)
+            self.assertIn("/app.js?v=0.5.2", page)
+            self.assertIn("/styles.css?v=0.5.2", page)
             self.assertNotIn("knowledgeFiles", page)
             self.assertNotIn("uploadKnowledge", page)
             self.assertIn("no-store", response.headers.get("Cache-Control", ""))
