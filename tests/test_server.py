@@ -48,6 +48,8 @@ class GromixServerTests(unittest.TestCase):
             self.assertIn("/styles.css?v=0.5.2", page)
             self.assertNotIn("knowledgeFiles", page)
             self.assertNotIn("uploadKnowledge", page)
+            self.assertNotIn("LOAD_WORDS.bat", page)
+            self.assertIn("Отдельная загрузка не требуется", page)
             self.assertIn("no-store", response.headers.get("Cache-Control", ""))
 
     def test_upload_file_becomes_searchable_knowledge(self) -> None:
