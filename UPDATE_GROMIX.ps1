@@ -111,7 +111,7 @@ try {
 
     Write-Host ""
     Write-Host "Gromix successfully updated to $($Latest.Substring(0,7))!" -ForegroundColor Green
-    Write-Host "Start the application with GROMIX_APP.pyw."
+    Write-Host "Start the console with START_GROMIX.bat."
 }
 catch {
     Write-Host ""
