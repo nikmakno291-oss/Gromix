@@ -8,6 +8,7 @@ import re
 from pathlib import Path
 
 from .memory import read_memory
+from .builtin_data import sync_builtin_dictionaries
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -113,6 +114,7 @@ def _load_records() -> list[dict[str, str]]:
             pass
 
     KNOWLEDGE_DIR.mkdir(parents=True, exist_ok=True)
+    sync_builtin_dictionaries(KNOWLEDGE_DIR)
     supported = {".txt", ".md", ".rst", ".csv", ".json", ".jsonl"}
     for file in KNOWLEDGE_DIR.rglob("*"):
         if not file.is_file() or file.suffix.lower() not in supported:
@@ -255,6 +257,7 @@ def core_status() -> dict[str, Any]:
         "mode": "local-core",
         "core_version": CORE_VERSION,
         "knowledge_items": len(records),
+        "builtin_dictionaries": 2,
         "knowledge_files": sum(
             1 for p in KNOWLEDGE_DIR.rglob("*")
             if p.is_file() and p.suffix.lower() in {".txt", ".md", ".rst", ".csv", ".json", ".jsonl"}
