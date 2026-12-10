@@ -1,1 +1,17 @@
-@echo off\nsetlocal\ncd /d "%~dp0"\nchcp 65001 >nul\ntitle Gromix Console\nwhere python.exe >nul 2>nul\nif errorlevel 1 (\n  echo Python 3.10 or newer was not found.\n  pause\n  exit /b 1\n)\npython -m gromix.console\nif errorlevel 1 (\n  echo.\n  echo Gromix console closed with an error.\n  pause\n)\n
+@echo off
+setlocal
+cd /d "%~dp0"
+chcp 65001 >nul
+title Gromix Console
+where python.exe >nul 2>nul
+if errorlevel 1 (
+  echo Python 3.10 or newer was not found.
+  pause
+  exit /b 1
+)
+python -m gromix.console
+if errorlevel 1 (
+  echo.
+  echo Gromix console closed with an error.
+  pause
+)
