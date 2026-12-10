@@ -105,6 +105,12 @@ try {
         Copy-Item -Path $_.FullName -Destination $Root -Recurse -Force
     }
 
+    $LegacyLauncher = Join-Path $Root "GROMIX_APP.pyw"
+    if (Test-Path $LegacyLauncher) {
+        Remove-Item -LiteralPath $LegacyLauncher -Force
+        Write-Host "Removed the old graphical launcher."
+    }
+
     $DataDir = Join-Path $Root "data"
     New-Item -ItemType Directory -Force -Path $DataDir | Out-Null
     Set-Content -Path $VersionFile -Value $Latest -Encoding ASCII
