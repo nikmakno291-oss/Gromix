@@ -33,7 +33,7 @@ class GromixServerTests(unittest.TestCase):
             self.assertEqual(response.status, 200)
             self.assertTrue(data["ok"])
             self.assertEqual(data["service"], "Gromix")
-            self.assertEqual(data["version"], "0.5.0")
+            self.assertEqual(data["version"], "0.5.1")
 
     def test_status_endpoint_returns_local_core(self) -> None:
         with urlopen(self.base + "/api/status", timeout=5) as response:
@@ -44,10 +44,11 @@ class GromixServerTests(unittest.TestCase):
     def test_index_uses_versioned_assets_and_disables_cache(self) -> None:
         with urlopen(self.base + "/", timeout=3) as response:
             page = response.read().decode("utf-8")
-            self.assertIn("/app.js?v=0.5.0", page)
-            self.assertIn("/styles.css?v=0.5.0", page)
-            self.assertIn("knowledgeFiles", page)
-            self.assertIn("uploadKnowledge", page)
+            self.assertIn("/app.js?v=0.5.1", page)
+            self.assertIn("/styles.css?v=0.5.1", page)
+            self.assertNotIn("knowledgeFiles", page)
+            self.assertNotIn("uploadKnowledge", page)
+            self.assertIn("LOAD_WORDS.bat", page)
             self.assertIn("no-store", response.headers.get("Cache-Control", ""))
 
     def test_upload_file_becomes_searchable_knowledge(self) -> None:
