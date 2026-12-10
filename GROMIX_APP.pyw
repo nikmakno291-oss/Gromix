@@ -21,7 +21,7 @@ DATA = ROOT / "data"
 KNOWLEDGE = ROOT / "knowledge"
 PROFILES_FILE = DATA / "app_profiles.json"
 URL = "http://127.0.0.1:8766"
-EXPECTED_SERVER_VERSION = "0.2.0"
+EXPECTED_SERVER_VERSION = "0.5.2"
 SUPPORTED_DOCS = {".txt", ".md", ".rst", ".csv", ".json", ".jsonl"}
 
 
