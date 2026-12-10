@@ -77,6 +77,8 @@ class GromixConsole:
         print("Запускаю Gromix...")
         for _ in range(30):
             if self.process.poll() is not None:
+                self.process = None
+                self._close_log()
                 raise RuntimeError(f"Сервер завершился. Проверь журнал: {LOG_FILE}")
             health = request_health(timeout=1)
             if health:
@@ -203,10 +205,12 @@ class GromixConsole:
 
 
 def main() -> None:
+    manager = GromixConsole()
     try:
-        GromixConsole().run()
+        manager.run()
     except (KeyboardInterrupt, EOFError):
-        print("\nКонсоль закрыта. Если сервер был запущен отдельно, он продолжит работу.")
+        print("\nЗакрываю консоль Gromix...")
+        manager.stop()
 
 
 if __name__ == "__main__":
